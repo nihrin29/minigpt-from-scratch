@@ -11,6 +11,7 @@ import torch.nn as nn
 from torch.nn import functional as F
 
 
+# ===== [Notes 4.3] Self-attention: Query, Key, Value =====
 class Head(nn.Module):
     """One head of self-attention (video Part 10-11)."""
 
@@ -30,14 +31,19 @@ class Head(nn.Module):
         q = self.query(x)  # (B, T, head_size)
         # Affinities: how much each token "matches" each earlier token.
         # Divide by sqrt(head_size) so softmax stays soft ("scaled" attention, Part 10 note 6).
+        # [Notes 4.3] query · key = match score, divided by √head_size (note 6)
         wei = q @ k.transpose(-2, -1) * k.shape[-1] ** -0.5          # (B, T, T)
+        # [Notes 4.2] the triangle mask: the future becomes -infinity
         wei = wei.masked_fill(self.tril[:T, :T] == 0, float("-inf"))  # hide the future
+        # [Notes 4.2] softmax turns the scores into percentages
         wei = F.softmax(wei, dim=-1)                                  # rows sum to 1
         wei = self.dropout(wei)
+        # [Notes 4.3] collect a weighted mix of the values
         v = self.value(x)  # (B, T, head_size)
         return wei @ v     # weighted sum of values: (B, T, head_size)
 
 
+# ===== [Notes 4.4] Multi-head attention =====
 class MultiHeadAttention(nn.Module):
     """Several heads in parallel, results joined together (Part 12)."""
 
@@ -54,6 +60,7 @@ class MultiHeadAttention(nn.Module):
         return self.dropout(self.proj(out))
 
 
+# ===== [Notes 4.3 + 4.4] The same attention, all 12 heads at once (used in my training) =====
 class FastMultiHeadAttention(nn.Module):
     """
     The SAME maths as MultiHeadAttention above, just computed for all heads at once
@@ -86,6 +93,7 @@ class FastMultiHeadAttention(nn.Module):
         return self.dropout(self.proj(y))
 
 
+# ===== [Notes 4.5] Feed-forward: each token "thinks" on its own =====
 class FeedForward(nn.Module):
     """Each token 'thinks' on its own about what it gathered (Part 13). 4x wider inside."""
 
@@ -104,6 +112,7 @@ class FeedForward(nn.Module):
         return self.net(x)
 
 
+# ===== [Notes 4.8] The Transformer block =====
 class Block(nn.Module):
     """Transformer block: communicate (attention), then compute (feed-forward)."""
 
@@ -118,11 +127,13 @@ class Block(nn.Module):
 
     def forward(self, x):
         # Residual connections (Part 14): x = x + something.  Pre-norm LayerNorm (Part 15).
-        x = x + self.sa(self.ln1(x))
-        x = x + self.ffwd(self.ln2(x))
+        # [Notes 4.6] residual: x = x + ...   [Notes 4.7] LayerNorm first (ln1, ln2)
+        x = x + self.sa(self.ln1(x))     # attention = communication
+        x = x + self.ffwd(self.ln2(x))   # feed-forward = computation
         return x
 
 
+# ===== [Notes 4.9] The whole GPT =====
 class GPTLanguageModel(nn.Module):
     """The whole GPT (Part 16)."""
 
@@ -139,7 +150,7 @@ class GPTLanguageModel(nn.Module):
         self.lm_head = nn.Linear(n_embd, vocab_size)  # scores (logits) for the next token
         self.apply(self._init_weights)
         if tie:
-            # Weight tying (GPT-2): the input table ("token -> numbers") and the output layer
+            # [Notes 7: GPT-2 improvements] Weight tying (GPT-2): the input table ("token -> numbers") and the output layer
             # ("numbers -> token scores") share ONE matrix. Similar tokens should look similar
             # going in and coming out, and it saves vocab_size x n_embd parameters.
             self.lm_head.weight = self.token_embedding_table.weight
@@ -155,19 +166,22 @@ class GPTLanguageModel(nn.Module):
 
     def forward(self, idx, targets=None):
         B, T = idx.shape
+        # [Notes 4.9] token embedding ("what") + position embedding ("where")
         tok_emb = self.token_embedding_table(idx)                                      # (B, T, C)
         pos_emb = self.position_embedding_table(torch.arange(T, device=idx.device))  # (T, C)
         x = tok_emb + pos_emb
-        x = self.blocks(x)
-        x = self.ln_f(x)
-        logits = self.lm_head(x)  # (B, T, vocab_size)
+        x = self.blocks(x)        # [Notes 4.9] 13 Transformer blocks
+        x = self.ln_f(x)          # [Notes 4.7] final LayerNorm
+        logits = self.lm_head(x)  # (B, T, vocab_size)   [Notes 4.1] logits = scores for the next token
 
         if targets is None:
             return logits, None
         B, T, C = logits.shape
+        # [Notes 4.1] loss (cross-entropy) = how wrong the guesses are
         loss = F.cross_entropy(logits.view(B * T, C), targets.view(B * T))  # how wrong we are
         return logits, loss
 
+    # ===== [Notes 4.11] Generation (how it writes) =====
     @torch.no_grad()
     def generate(self, idx, max_new_tokens, temperature=1.0, stop_id=None):
         """Write new text one token at a time (Part 4). Stops early at stop_id (end of story)."""

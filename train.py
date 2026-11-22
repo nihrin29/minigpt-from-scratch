@@ -20,7 +20,7 @@ import torch
 from model import GPTLanguageModel
 from tokenizer import Tok
 
-# ---- Settings (hyperparameters). Defaults are sized for a 2 GB laptop GPU. ----
+# ---- [Notes 7: My settings] Settings (hyperparameters). Defaults are sized for a 2 GB laptop GPU. ----
 p = argparse.ArgumentParser()
 p.add_argument("--data", required=True)          # folder made by prepare.py
 p.add_argument("--out", required=True)           # where to save the model
@@ -53,12 +53,12 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 data_dir, out_dir = Path(args.data), Path(args.out)
 out_dir.mkdir(parents=True, exist_ok=True)
 
-# ---- Tokenizer (encode / decode, Part 2) ----
+# ---- [Notes 2] Tokenizer (encode / decode, Part 2) ----
 meta = json.loads((data_dir / "meta.json").read_text(encoding="utf-8"))
 tok = Tok(meta)
 vocab_size = tok.vocab_size
 
-# ---- Data loader (Part 3): random chunks -> batches ----
+# ---- [Notes 3] Data loader (Part 3): random offsets -> chunks of 256 -> batches of 64 ----
 def get_batch(split):
     # memmap = read straight from disk, so huge files don't fill the RAM
     data = np.memmap(data_dir / f"{split}.bin", dtype=tok.dtype, mode="r")
@@ -70,7 +70,7 @@ def get_batch(split):
 # ---- Model ----
 state = None
 if args.resume:
-    # Continue an unfinished run (e.g. after Kaggle's time limit): same model, same settings.
+    # [Notes 8] Resume: continue an unfinished run (e.g. after Kaggle's time limit): same model, same settings.
     state = torch.load(args.resume, map_location=device)
     assert state["meta"] == meta, "resumed run must use the same tokenizer (prepare with --vocab_from)"
     cfg = state["config"]
@@ -78,6 +78,7 @@ if args.resume:
     model.load_state_dict(state["model"])
     print(f"resuming from {args.resume} at step {state['iter']}")
 elif args.init_from:
+    # [Notes 10] Fine-tuning: start from an already trained model
     ckpt = torch.load(args.init_from, map_location=device)
     cfg = ckpt["config"]
     assert ckpt["meta"] == meta, "fine-tune data must use the same tokenizer (prepare it with --vocab_from)"
@@ -94,7 +95,7 @@ model = model.to(device)
 args.block_size = cfg["block_size"]
 print(f"{sum(p.numel() for p in model.parameters()) / 1e6:.2f} M parameters | device: {device}")
 
-# ---- Average loss over many batches (Part 6) ----
+# ---- [Notes 7: Checking and saving] Average loss over many batches (Part 6) ----
 @torch.no_grad()
 def estimate_loss():
     out = {}
@@ -123,6 +124,7 @@ def save_last(it):
                 "config": cfg, "meta": meta}, out_dir / "last.pt")
 
 # ---- Training loop (Part 5) ----
+# [Notes 7: GPT-2 improvements] AdamW optimizer with weight decay.
 # Weight decay gently pulls the big weight matrices towards zero, so no single number grows huge.
 # Like GPT-2, it's only applied to matrices (2-D), not to biases or LayerNorm (1-D).
 params = [p for p in model.parameters() if p.requires_grad]
@@ -136,6 +138,7 @@ optimizer = torch.optim.AdamW(
 scaler = torch.amp.GradScaler(enabled=args.amp)
 
 
+# [Notes 7: GPT-2 improvements] warm-up + cosine learning-rate schedule
 def get_lr(it):
     """
     Learning-rate schedule (an idea from the GPT-2 video, not the 2-hour one).
@@ -161,17 +164,19 @@ if state:  # pick up exactly where the last run stopped
     start_iter, best_val, log = state["iter"], state["best_val"], state["log"]
     del state
 
+# ===== [Notes 7: The loop] The main training loop, repeated 122,000 times =====
 start = time.time()
 for it in range(start_iter, args.max_iters + 1):
     for group in optimizer.param_groups:
         group["lr"] = get_lr(it)
 
-    # Time limit (Kaggle stops runs at 12 h): save everything and stop cleanly.
+    # [Notes 8] Time limit (Kaggle stops runs at 12 h): save everything and stop cleanly.
     if args.max_hours and time.time() - start > args.max_hours * 3600:
         save_last(it)
         print(f"time limit reached at step {it}: saved last.pt, resume with --resume")
         break
 
+    # [Notes 7: Checking and saving] every 2,000 steps: check the loss, save ckpt.pt / last.pt
     if it % args.eval_interval == 0:
         losses = estimate_loss()
         mins = (time.time() - start) / 60
@@ -183,13 +188,14 @@ for it in range(start_iter, args.max_iters + 1):
             save()
         save_last(it)  # also save progress, in case the run is cut off unexpectedly
 
+    # [Notes 7: The loop] one training step: batch -> guess -> loss -> backprop -> update
     xb, yb = get_batch("train")
     with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=args.amp):
         _, loss = model(xb, yb)             # 1. predict + measure how wrong
     optimizer.zero_grad(set_to_none=True)   # 2. clear old gradients
     scaler.scale(loss).backward()           # 3. backpropagation
     if args.grad_clip:
-        # Gradient clipping (GPT-2): if one unlucky batch gives a huge gradient,
+        # [Notes 7: GPT-2 improvements] Gradient clipping (GPT-2): if one unlucky batch gives a huge gradient,
         # shrink it so a single step can't wreck what the model has learned.
         scaler.unscale_(optimizer)
         torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)

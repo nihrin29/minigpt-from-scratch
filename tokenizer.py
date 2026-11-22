@@ -15,6 +15,7 @@ import numpy as np
 EOT = "<|endoftext|>"  # special token marking the end of one story
 
 
+# ===== [Notes 2] Tokens: text -> numbers (encode) and numbers -> text (decode) =====
 class Tok:
     def __init__(self, meta):
         self.meta = meta

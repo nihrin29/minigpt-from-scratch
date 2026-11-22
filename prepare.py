@@ -65,6 +65,7 @@ def stories(src):
         yield text
 
 
+# ===== [Notes 2: BPE] Learning the 8,192 word-pieces =====
 def build_bpe_meta(src, vocab_size):
     """
     Learn word-pieces with Byte Pair Encoding (the GPT-2 method, Karpathy's tokenizer video):
@@ -157,7 +158,7 @@ def main():
     all_ids = out_dir / "all.bin"
     total = encode_file(args.src, tok, all_ids)
 
-    # 90 / 10 split, same as the video.
+    # [Notes 3] 90 / 10 split (train / val), same as the video.
     data = np.memmap(all_ids, dtype=tok.dtype, mode="r")
     n = int(0.9 * total)
     data[:n].tofile(out_dir / "train.bin")

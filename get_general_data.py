@@ -32,6 +32,7 @@ def download(url, dest):
     return dest
 
 
+# ===== [Notes 6] My data: FineWeb-Edu + Wikipedia =====
 def documents(paths):
     """Yield the text of every document, file after file, without loading a whole file into RAM."""
     for path in paths:
@@ -68,7 +69,7 @@ def main():
     with open(args.out, "w", encoding="utf-8") as out:
         while fw_chars + wk_chars < args.chars and not (fw_done and wk_done):
             total = fw_chars + wk_chars
-            # Pick whichever source is behind its share, so the mix stays ~85/15 all the way through.
+            # [Notes 6] Pick whichever source is behind its share, so the mix stays ~85/15 all the way through.
             want_wiki = (wk_chars < args.wiki_share * total or fw_done) and not wk_done
             try:
                 text = next(wk if want_wiki else fw)

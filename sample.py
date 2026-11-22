@@ -23,6 +23,7 @@ model = GPTLanguageModel(**ckpt["config"]).to(device)
 model.load_state_dict(ckpt["model"])
 model.eval()
 
+# [Notes 4.11] Generation: prompt -> numbers -> write new tokens -> text
 ids = tok.encode(prompt)
 if not ids:
     ids = [tok.eot_id if tok.eot_id is not None else 0]
