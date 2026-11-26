@@ -188,9 +188,12 @@ class GPTLanguageModel(nn.Module):
         for _ in range(max_new_tokens):
             idx_cond = idx[:, -self.block_size:]        # can only look back block_size tokens
             logits, _ = self(idx_cond)
-            logits = logits[:, -1, :] / temperature     # last position only
-            probs = F.softmax(logits, dim=-1)           # scores -> probabilities
-            idx_next = torch.multinomial(probs, num_samples=1)  # pick one randomly
+            logits = logits[:, -1, :] / max(temperature, 1e-6)  # last position only
+            if temperature == 0:                        # greedy: always the most likely token (best for copying)
+                idx_next = logits.argmax(dim=-1, keepdim=True)
+            else:
+                probs = F.softmax(logits, dim=-1)       # scores -> probabilities
+                idx_next = torch.multinomial(probs, num_samples=1)  # pick one randomly
             idx = torch.cat((idx, idx_next), dim=1)
             if stop_id is not None and idx_next.item() == stop_id:
                 break

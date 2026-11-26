@@ -177,37 +177,41 @@ print("wrote kaggle_finetune.ipynb")
 # RAG fine-tuning notebook: teach the pet-tuned model to answer FROM a given passage.
 # ---------------------------------------------------------------------------
 RAG_ARGS = " ".join([
-    "--batch_size 64 --dropout 0.1 --lr 1e-4 --warmup 30 --max_iters 500",
-    "--eval_interval 50 --eval_iters 20",
+    "--sft --batch_size 64 --dropout 0.1 --lr 1e-4 --warmup 50 --max_iters 1100",
+    "--eval_interval 100 --eval_iters 20",
     "--grad_clip 1.0 --weight_decay 0.1 --beta2 0.95 --amp",
 ])
-RAG_PROMPTS = [
-    "Context: Chocolate is poisonous to dogs and cats. It contains theobromine and caffeine. Even small amounts can cause vomiting, a racing heart, tremors or seizures.@@Question: Can dogs eat chocolate?@@Answer:",
-    "Context: Lilies are extremely dangerous to cats. Eating a leaf, a petal, pollen or even drinking the vase water can cause kidney failure.@@Question: Are lilies safe for my cat?@@Answer:",
-    "Context: If a person is bitten by a dog, wash the wound immediately with soap and running water for about 15 minutes, then go to a hospital quickly for rabies vaccination.@@Question: A stray dog bit me. What should I do?@@Answer:",
-]
+# Test questions worded differently from the training templates (held-out style).
+RAG_TESTS = ["Can my dog eat grapes?", "Are lilies okay to have in a home with cats?", "Is chocolate harmful to dogs?",
+             "A stray dog bit my hand, what do I do?", "My cat keeps shaking its head and scratching its ear",
+             "How many times a day should I feed a kitten?", "Can I give my dog paracetamol for pain?",
+             "My puppy has had diarrhea since yesterday", "Can I wash my dog with my own shampoo?",
+             "Which phone should I buy?"]
 rag_cells = [
-    md("# MiniGPT: RAG fine-tune (learn to answer from a passage)\n"
-       "Starts from the **pet-tuned** model and teaches it to read a `Context:` passage and answer from it.\n\n"
-       "**Data:** SQuAD (Wikipedia paragraphs), Dolly closed-QA, plus pet Q&A.\n\n"
+    md("# MiniGPT: RAG fine-tune v3 (read 3 sentences, copy the one that answers)\n"
+       "RAFT-style: each example has 1 correct sentence + 2 distractors (or none → \"not found\"), and the answer "
+       "is always copied from the context. Loss on answers only.\n\n"
+       "**Data:** pet questions from templates (17 topics) answered from our checked sources, SQuAD, BoolQ, "
+       "Pets Stack Exchange.\n\n"
        "**Settings:** GPU T4, Internet On. **Input:** Add Input → Your Work → the pet fine-tune notebook."),
-    *[writefile(f) for f in ["tokenizer.py", "model.py", "prepare.py", "train.py", "sample.py",
-                             "make_pets_data.py", "make_rag_data.py"]],
+    code("!mkdir -p knowledge data/raw/pets data/rag"),
+    *[writefile(f) for f in ["tokenizer.py", "model.py", "prepare_sft.py", "train.py", "make_pets_data.py",
+                             "rag.py", "build_knowledge.py", "make_rag_data.py", "rag_chat.py", "knowledge/pet_facts.md"]],
     md("## 1. Point to the pet-tuned model (copy the path of `out/pets/ckpt.pt` from the Input panel)"),
     code("BASE = \"/kaggle/input/notebooks/nabilanahrinsikder/PUT-PET-NOTEBOOK-NAME-HERE/out/pets/ckpt.pt\"\n"
          "import os, json, torch\n"
          "print('model found:', os.path.exists(BASE))\n"
          "json.dump(torch.load(BASE, map_location='cpu')['meta'], open('base_meta.json', 'w'))"),
-    md("## 2. Build the data (same tokenizer as the model)"),
-    code(f"!mkdir -p {DATA}/raw\n"
-         f"!python -u make_pets_data.py {DATA}/raw/pets_combined.txt --meta base_meta.json --src_dir {DATA}/raw\n"
-         f"!python -u make_rag_data.py {DATA}/raw/rag_train.txt --meta base_meta.json --src_dir {DATA}/raw --pets_file {DATA}/raw/pets_combined.txt\n"
-         f"!python -u prepare.py {DATA}/raw/rag_train.txt {DATA}/rag --vocab_from base_meta.json"),
-    md("## 3. Fine-tune (~500 steps, ~10 min)"),
+    md("## 2. Build the knowledge library and the training data (same tokenizer as the model)"),
+    code("!python -u make_pets_data.py data/raw/pets/pets_combined.txt --meta base_meta.json --src_dir data/raw/pets\n"
+         "!python -u build_knowledge.py data/rag/passages.jsonl\n"
+         "!python -u make_rag_data.py data/raw/rag_train.txt --meta base_meta.json --src_dir data/raw/pets --passages data/rag/passages.jsonl\n"
+         f"!python -u prepare_sft.py data/raw/rag_train.txt {DATA}/rag --vocab_from base_meta.json --block_size 256"),
+    md("## 3. Fine-tune with loss on the answers only (~1,100 steps ≈ 3 passes, ~15 min)"),
     code(f"!python -u train.py --data {DATA}/rag --out out/rag --init_from {{BASE}} {RAG_ARGS}"),
-    md("## 4. Test: does it answer from the passage?"),
-    code("\n".join([f'!python sample.py out/rag/ckpt.pt "{p}"'.replace("@@", "\\n") for p in RAG_PROMPTS])),
-    code(f"!cp {DATA}/rag/meta.json out/rag/meta.json\n!ls -la out/rag"),
+    md("## 4. Test the full RAG assistant (search → read → answer → source), with new wordings"),
+    code("!python rag_chat.py out/rag/ckpt.pt " + " ".join(f'"{q}"' for q in RAG_TESTS)),
+    code(f"!cp {DATA}/rag/meta.json out/rag/meta.json\n!cp data/rag/passages.jsonl out/rag/\n!ls -la out/rag"),
 ]
 (HERE / "kaggle_rag_finetune.ipynb").write_text(json.dumps(
     {"cells": rag_cells, "metadata": ft_nb["metadata"], "nbformat": 4, "nbformat_minor": 5}, indent=1), encoding="utf-8")
