@@ -9,14 +9,17 @@ The flow:
 Each @app.route below is one "door" into the app: a page (HTML) or an API (JSON).
 """
 
+import json
 import os
 import secrets
 import sys
+from datetime import date
 from functools import wraps
 
 from flask import Flask, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import content
 import db
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -152,11 +155,121 @@ def logout():
     return redirect(url_for("welcome"))
 
 
-@app.route("/chat")
+# ---------- Helpers used by the app pages ----------
+
+def user_pets():
+    return db.get_db().execute("SELECT * FROM pets WHERE user_id = ? ORDER BY id", (session["user_id"],)).fetchall()
+
+
+def active_pet(pets):
+    """The pet the chat is about: the one picked in the pet switcher, else the first pet."""
+    for p in pets:
+        if p["id"] == session.get("pet_id"):
+            return p
+    return pets[0] if pets else None
+
+
+def reminders(pets):
+    """Health records due soon (red or amber) for all of the user's pets -> the bell badge."""
+    out = []
+    con = db.get_db()
+    for p in pets:
+        for r in con.execute("SELECT * FROM health WHERE pet_id = ?", (p["id"],)):
+            s = content.health_status(r)
+            if s["colour"] in ("red", "amber"):
+                out.append({"pet": p["name"], "kind": r["kind"], **s})
+    return sorted(out, key=lambda r: r["days"])
+
+
+def chat_history():
+    """The sidebar list, grouped into Today / Yesterday / Earlier."""
+    rows = db.get_db().execute("SELECT * FROM chats WHERE user_id = ? ORDER BY id DESC",
+                               (session["user_id"],)).fetchall()
+    today = date.today()
+    groups = {"Today": [], "Yesterday": [], "Earlier": []}
+    for c in rows:
+        d = date.fromisoformat(c["created_at"][:10])
+        key = "Today" if d == today else "Yesterday" if (today - d).days == 1 else "Earlier"
+        groups[key].append(c)
+    return [(k, v) for k, v in groups.items() if v]
+
+
+def app_page(template, **extra):
+    """Every app screen needs the sidebar + top bar data, so it's collected in one place."""
+    pets = user_pets()
+    pet = active_pet(pets)
+    return render_template(template, pets=pets, pet=pet, history=chat_history(), reminders=reminders(pets),
+                           human_years=content.human_years(pet["kind"], pet["age_years"]) if pet else None,
+                           **extra)
+
+
+@app.route("/pets/switch/<int:pet_id>")
 @login_required
-def chat():
-    return "The chat page is coming next. <a href='/logout'>Log out</a>"   # placeholder
+def switch_pet(pet_id):
+    if any(p["id"] == pet_id for p in user_pets()):
+        session["pet_id"] = pet_id
+    return redirect(request.referrer or url_for("chat"))
+
+
+@app.route("/chat")
+@app.route("/chat/<int:chat_id>")
+@login_required
+def chat(chat_id=None):
+    messages, chat_row = [], None
+    if chat_id is not None:
+        chat_row = db.get_db().execute("SELECT * FROM chats WHERE id = ? AND user_id = ?",
+                                       (chat_id, session["user_id"])).fetchone()
+        if chat_row is None:
+            return redirect(url_for("chat"))
+        messages = [message_json(m) for m in db.get_db().execute(
+            "SELECT m.*, f.value AS feedback FROM messages m LEFT JOIN feedback f ON f.message_id = m.id "
+            "WHERE chat_id = ? ORDER BY m.id", (chat_id,))]
+    pets = user_pets()
+    pet = active_pet(pets)
+    return app_page("chat.html", chat_row=chat_row, messages=messages,
+                    greeting=content.greeting(session_user()["name"], pet),
+                    tip=content.tip_of_the_day(pet["kind"] if pet else "other"),
+                    starters=content.starters(pet))
+
+
+# Pages that are built next (placeholders for now)
+@app.route("/pets")
+@login_required
+def my_pets():
+    return app_page("soon.html", name="My pets", active="pets")
+
+
+@app.route("/vets")
+@login_required
+def find_vet():
+    return app_page("soon.html", name="Find a vet", active="vet")
+
+
+@app.route("/developer")
+@login_required
+def developer():
+    return app_page("soon.html", name="Developer", active="dev")
+
+
+@app.route("/settings")
+@login_required
+def settings():
+    return app_page("soon.html", name="Settings", active="settings")
+
+
+def session_user():
+    return db.get_db().execute("SELECT * FROM users WHERE id = ?", (session["user_id"],)).fetchone()
+
+
+def message_json(m):
+    """A message row from the database -> a plain dict the browser can use."""
+    keys = m.keys()
+    return {"id": m["id"], "role": m["role"], "text": m["text"], "mood": m["mood"], "note": m["note"],
+            "sources": json.loads(m["sources"]) if m["sources"] else [],
+            "safety": json.loads(m["safety"]) if m["safety"] else None,
+            "feedback": m["feedback"] if "feedback" in keys else None}
 
 
 if __name__ == "__main__":
-    app.run(debug=False, port=5000, threaded=True)
+    # use_reloader: the server restarts by itself when a .py file is saved (handy while building)
+    app.run(debug=False, use_reloader=True, port=5000, threaded=True)

@@ -1,0 +1,62 @@
+{# The frame shared by every screen after logging in: sidebar on the left, top bar, then the page itself. #}
+{% extends "base.html" %}
+{% from "macros.html" import logo, avatar %}
+{% block body_class %}app{% endblock %}
+{% block body %}
+<div class="shell">
+  <aside class="side" id="side">
+    <div class="side-head">{{ logo(30) }}<button class="icon-btn only-phone" id="side-close" aria-label="Close menu">✕</button></div>
+    <a class="btn btn-block" href="{{ url_for('chat') }}">+ New chat</a>
+    <input id="chat-search" class="side-search" placeholder="Search chats" aria-label="Search chats">
+
+    <nav class="history" id="history">
+      {% for group, items in history %}
+      <div class="side-cap">{{ group }}</div>
+      {% for c in items %}
+      <a class="side-item {% if chat_row and chat_row['id'] == c['id'] %}on{% endif %}" href="{{ url_for('chat', chat_id=c['id']) }}" data-title="{{ c['title']|lower }}">{{ c['title'] }}</a>
+      {% endfor %}
+      {% else %}
+      <div class="small" style="padding:6px 8px">Your chats will appear here.</div>
+      {% endfor %}
+    </nav>
+
+    <div class="side-cap">Tools</div>
+    <a class="side-item {% if active == 'vet' %}on{% endif %}" href="{{ url_for('find_vet') }}">📍 Find a vet</a>
+    <a class="side-item {% if active == 'pets' %}on{% endif %}" href="{{ url_for('my_pets') }}">🐾 My pets</a>
+    <a class="side-item {% if active == 'dev' %}on{% endif %}" href="{{ url_for('developer') }}">⚙️ Developer</a>
+
+    <a class="side-user" href="{{ url_for('settings') }}">
+      {{ avatar(pet['avatar'] if pet else 'tuxedo', 30) }}<span>{{ user['name'] }}</span><span class="gear">⚙</span>
+    </a>
+  </aside>
+  <div class="scrim only-phone" id="scrim"></div>
+
+  <div class="main">
+    <header class="bar">
+      <button class="icon-btn only-phone" id="side-open" aria-label="Open menu">☰</button>
+      {% if pet %}
+      <details class="pet-switch">
+        <summary>{{ avatar(pet['avatar'], 26) }}<b>{{ pet['name'] }}</b><span class="small">· {{ pet['kind']|capitalize }}{% if pet['age_years'] is not none %} · {{ '%g'|format(pet['age_years']) }} yrs{% endif %}{% if human_years %} ({{ human_years }} human yrs){% endif %}</span> ▾</summary>
+        <div class="menu">
+          {% for p in pets %}
+          <a href="{{ url_for('switch_pet', pet_id=p['id']) }}" class="{% if p['id'] == pet['id'] %}on{% endif %}">{{ avatar(p['avatar'], 24) }} {{ p['name'] }}</a>
+          {% endfor %}
+          <a href="{{ url_for('add_pet') }}">+ Add a pet</a>
+        </div>
+      </details>
+      {% else %}
+      <a class="pill" href="{{ url_for('add_pet') }}">+ Add your pet</a>
+      {% endif %}
+      <span class="spacer"></span>
+      {% if reminders %}
+      <a class="pill bell" href="{{ url_for('my_pets') }}" title="{% for r in reminders %}{{ r.pet }}: {{ r.kind }} {{ r.label|lower }}&#10;{% endfor %}">🔔 {{ reminders|length }} reminder{{ 's' if reminders|length != 1 }}</a>
+      {% endif %}
+    </header>
+    {% block page %}{% endblock %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/shell.js') }}"></script>
+{% block page_scripts %}{% endblock %}
+{% endblock %}

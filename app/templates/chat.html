@@ -1,0 +1,55 @@
+{% extends "app_base.html" %}
+{% from "macros.html" import boop, avatar %}
+{% block title %}{{ chat_row['title'] if chat_row else 'Chat' }} · Boop{% endblock %}
+{% block page %}
+<div class="chat-wrap">
+  <section class="chat" id="chat">
+    <div class="thread" id="thread">
+      {# Empty chat: shown until the first question is sent #}
+      <div class="empty {% if messages %}hidden{% endif %}" id="empty">
+        <div class="pop">{{ boop("happy", 96, "float") }}</div>
+        <h1>{{ greeting }}</h1>
+        <div class="small">Ask me anything about {{ (pet['kind'] ~ ' care') if pet else 'pet care' }}</div>
+        <div class="tip"><span>💡</span><div><b>Tip of the day{{ ' for ' ~ pet['name'] if pet }}</b><br>{{ tip }}</div></div>
+        <div class="starters">
+          {% for q in starters %}<button class="starter" type="button">{{ q }}</button>{% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <form class="ask" id="ask-form" autocomplete="off">
+      <div class="ask-box">
+        <textarea id="question" rows="1" placeholder="Ask Boop about {{ pet['name'] if pet else 'your pet' }}..." aria-label="Your question"></textarea>
+        <button class="icon-btn mic hidden" type="button" id="mic" aria-label="Speak your question">🎤</button>
+        <button class="send" type="submit" aria-label="Send">↑</button>
+      </div>
+      <div class="small center disclaimer">Boop is still learning and can make mistakes. For health or food worries, please check with a vet.</div>
+    </form>
+  </section>
+
+  {# Sources side panel: opens when "Sources" or a [1] marker is clicked #}
+  <aside class="sources-panel" id="sources-panel" aria-label="Sources">
+    <div class="sp-head"><b>📚 Sources</b><button class="icon-btn" id="sources-close" aria-label="Close sources">✕</button></div>
+    <div id="sources-list"></div>
+  </aside>
+</div>
+
+{# Templates the JavaScript copies for each new message #}
+<template id="tpl-boop">{{ boop("happy", 34) }}</template>
+<template id="tpl-me">{{ avatar(pet['avatar'] if pet else 'tuxedo', 34) }}</template>
+{% for m in ["happy", "thinking", "winky", "sleepy", "confused", "worried"] %}
+<template id="tpl-mood-{{ m }}">{{ boop(m, 34) }}</template>
+{% endfor %}
+{% endblock %}
+{% block page_scripts %}
+<script>
+  // Data from the server for chat.js
+  window.BOOP = {
+    chatId: {{ (chat_row['id'] if chat_row else None)|tojson }},
+    petName: {{ (pet['name'] if pet else None)|tojson }},
+    messages: {{ messages|tojson }},
+    readAloud: {{ (user['read_aloud'] == 1)|tojson }}
+  };
+</script>
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}
