@@ -3,3 +3,7 @@ __pycache__/
 data/
 out/
 notes/
+
+# Boop app: local database and login key
+app/boop.db
+app/secret.key
