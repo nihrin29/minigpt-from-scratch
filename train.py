@@ -46,6 +46,7 @@ p.add_argument("--tie", action="store_true")     # weight tying: input table and
 p.add_argument("--grad_clip", type=float, default=0)       # cap the size of each update (GPT-2: 1.0)
 p.add_argument("--weight_decay", type=float, default=0.01)  # PyTorch's AdamW default (GPT-2: 0.1)
 p.add_argument("--beta2", type=float, default=0.999)        # PyTorch's AdamW default (GPT-2: 0.95)
+p.add_argument("--sft", action="store_true")    # data from prepare_sft.py: one example per row, loss on answers only
 args = p.parse_args()
 
 torch.manual_seed(1337)
@@ -59,7 +60,21 @@ tok = Tok(meta)
 vocab_size = tok.vocab_size
 
 # ---- [Notes 3] Data loader (Part 3): random offsets -> chunks of 256 -> batches of 64 ----
+sft_data = {}
+if args.sft:
+    # [Notes 10] Fine-tuning with loss masking: each row is one example, mask = 1 on the answer tokens.
+    for split in ("train", "val"):
+        sft_data[split] = (np.load(data_dir / f"{split}_x.npy"), np.load(data_dir / f"{split}_m.npy"))
+
+
 def get_batch(split):
+    if args.sft:
+        rows, masks = sft_data[split]
+        ix = np.random.randint(0, len(rows), args.batch_size)          # random examples
+        x = torch.from_numpy(rows[ix, :-1].astype(np.int64))
+        y = torch.from_numpy(rows[ix, 1:].astype(np.int64))
+        y[torch.from_numpy(masks[ix, 1:] == 0)] = -100                 # -100 = "ignore this position" in the loss
+        return x.to(device), y.to(device)
     # memmap = read straight from disk, so huge files don't fill the RAM
     data = np.memmap(data_dir / f"{split}.bin", dtype=tok.dtype, mode="r")
     ix = torch.randint(len(data) - args.block_size, (args.batch_size,))  # random offsets
@@ -93,6 +108,8 @@ else:
     model = GPTLanguageModel(**cfg)
 model = model.to(device)
 args.block_size = cfg["block_size"]
+if args.sft:
+    assert sft_data["train"][0].shape[1] == args.block_size + 1, "prepare_sft.py --block_size must match the model"
 print(f"{sum(p.numel() for p in model.parameters()) / 1e6:.2f} M parameters | device: {device}")
 
 # ---- [Notes 7: Checking and saving] Average loss over many batches (Part 6) ----

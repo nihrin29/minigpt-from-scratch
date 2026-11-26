@@ -30,5 +30,6 @@ ids = tok.encode(prompt)
 if not ids:
     ids = [tok.eot_id if tok.eot_id is not None else 0]
 context = torch.tensor([ids], dtype=torch.long, device=device)
-out = model.generate(context, max_new_tokens=400, temperature=0.8, stop_id=tok.eot_id)[0].tolist()
+temperature = float(sys.argv[3]) if len(sys.argv) > 3 else 0.8   # lower = more careful (0.2 for RAG answers)
+out = model.generate(context, max_new_tokens=400, temperature=temperature, stop_id=tok.eot_id)[0].tolist()
 print(tok.decode(out))
