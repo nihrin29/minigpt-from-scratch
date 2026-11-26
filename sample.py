@@ -15,6 +15,8 @@ from tokenizer import Tok
 device = "cuda" if torch.cuda.is_available() else "cpu"
 ckpt = torch.load(sys.argv[1], map_location=device)
 prompt = sys.argv[2] if len(sys.argv) > 2 else ""
+# Lets you type a line break as \n, e.g. "Question: Can dogs eat chocolate?\nAnswer:"
+prompt = prompt.replace("\\n", "\n")
 
 # Older saved models (the first Shakespeare test) stored just the character list.
 tok = Tok(ckpt.get("meta") or {"type": "char", "chars": ckpt["chars"]})
