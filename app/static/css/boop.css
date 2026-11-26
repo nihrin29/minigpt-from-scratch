@@ -1,0 +1,169 @@
+/* =====================================================================
+   Boop styles. One file for the whole app.
+   1. Colours and sizes (change them here, they update everywhere)
+   2. Basics: font, text, buttons, inputs
+   3. Boop mascot + pet avatars + animations
+   4. Pages: welcome, sign up / log in
+   (the app screens are added further down)
+   ===================================================================== */
+
+/* ---------- 1. Colours and sizes ---------- */
+@font-face {
+  font-family: "Nunito";
+  src: url("../fonts/nunito.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+:root {
+  --bg: #FFFCFA;          /* soft white page */
+  --soft: #FFF3EC;        /* light peach: sidebar, soft fills */
+  --line: #F3E3D9;        /* thin borders */
+  --line-strong: #F0D6C8;
+  --orange: #D85A30;      /* main colour: buttons */
+  --orange-dark: #B8461E; /* titles, links */
+  --text: #2E1408;        /* normal text (near black) */
+  --text-2: #4A2615;      /* small text (dark brown, never faded) */
+  --me: #FFEDE3;          /* my message bubble (soft peach) */
+  --red-bg: #FBE4E1;  --red: #8E2A1E;
+  --amber-bg: #FBEBD6; --amber: #7A4508;
+  --grey-bg: #F3EFE6;  --grey: #3F3A30;
+  --radius: 14px;
+}
+
+/* ---------- 2. Basics ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: "Nunito", "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text);
+  background: var(--bg);
+}
+a { color: var(--orange-dark); font-weight: 700; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3 { margin: 0; color: var(--orange-dark); font-weight: 800; line-height: 1.2; }
+.small { font-size: 13px; color: var(--text-2); font-weight: 600; }
+.center { text-align: center; }
+.hidden { display: none !important; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: none; border-radius: 22px; padding: 9px 20px;
+  background: var(--orange); color: #fff;
+  font: inherit; font-weight: 800; cursor: pointer;
+  transition: transform .15s ease, background .15s;
+  text-decoration: none !important;
+}
+.btn:hover { background: var(--orange-dark); transform: scale(1.04) rotate(-1deg); }
+.btn:active { transform: scale(.95); }
+.btn-ghost { background: #fff; color: var(--orange-dark); border: 1.5px solid var(--line-strong); }
+.btn-ghost:hover { background: var(--soft); }
+.btn-block { width: 100%; }
+.link-btn { background: none; border: none; font: inherit; color: var(--orange-dark); font-weight: 800; cursor: pointer; padding: 0; }
+
+input, select, textarea {
+  font: inherit; color: var(--text);
+  width: 100%; padding: 10px 13px;
+  background: #fff; border: 1px solid var(--line-strong); border-radius: 11px;
+  outline: none; transition: border .15s, box-shadow .15s;
+}
+input::placeholder, textarea::placeholder { color: #8A6A5A; }
+input:focus, select:focus, textarea:focus { border-color: var(--orange); box-shadow: 0 0 0 3px #FBDCCB; }
+
+.flash { background: var(--red-bg); color: var(--red); border-radius: 11px; padding: 8px 12px; font-size: 14px; font-weight: 700; }
+
+/* ---------- 3. Boop mascot, avatars, animations ---------- */
+.logo { display: inline-flex; align-items: center; gap: 6px; text-decoration: none !important; }
+.logo span { font-size: 22px; font-weight: 900; color: var(--orange); letter-spacing: -.3px; }
+
+.boop .eye { transform-box: fill-box; transform-origin: center; animation: blink 4.5s infinite; }
+.boop .ear { transform-box: fill-box; transform-origin: bottom center; }
+.boop:hover .ear-l { animation: twitch-l .4s 2; }
+.boop:hover .ear-r { animation: twitch-r .4s 2; }
+.boop .dot { animation: bounce 1.2s infinite; }
+.boop .d2 { animation-delay: .2s; } .boop .d3 { animation-delay: .4s; }
+.float { animation: float 3.2s ease-in-out infinite; }
+.pop { animation: pop .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes twitch-l { 50% { transform: rotate(-14deg); } }
+@keyframes twitch-r { 50% { transform: rotate(14deg); } }
+@keyframes bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-8px); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes pop { 0% { transform: translateY(30px) scale(.6); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes slide-in { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+.avatar {
+  display: inline-flex; align-items: flex-end; justify-content: center;
+  border-radius: 50%; background: #F6EEE8; overflow: hidden; flex: none;
+}
+
+/* Paw-print trail on the welcome page */
+.paws { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.paws i { position: absolute; width: 14px; height: 14px; opacity: 0; animation: paw 9s infinite; }
+.paws i::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 70%, #F6DCCB 38%, transparent 40%),
+              radial-gradient(circle at 15% 25%, #F6DCCB 16%, transparent 18%),
+              radial-gradient(circle at 50% 8%, #F6DCCB 16%, transparent 18%),
+              radial-gradient(circle at 85% 25%, #F6DCCB 16%, transparent 18%);
+}
+@keyframes paw { 0% { opacity: 0; } 10%, 40% { opacity: .9; } 60%, 100% { opacity: 0; } }
+
+/* Animations off: browser "reduce motion" setting, or the switch in Settings */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none !important; transition: none !important; }
+
+/* ---------- 4a. Welcome page ---------- */
+.top { display: flex; align-items: center; gap: 16px; padding: 16px 28px; position: relative; z-index: 1; }
+.top .spacer { flex: 1; }
+.hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 10px 20px 0; position: relative; z-index: 1; }
+.hero h1 { font-size: 40px; margin-top: 2px; }
+.hero .tagline { font-size: 19px; font-weight: 700; color: var(--text-2); }
+.hero .oneliner { font-size: 16px; color: var(--text); }
+.hero .actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+.hero .actions .btn { font-size: 16px; padding: 11px 24px; }
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 700px; margin: 30px auto 0; padding: 0 20px; position: relative; z-index: 1; }
+.feature { display: flex; gap: 10px; align-items: center; background: #fff; border: 1.5px solid var(--line); border-radius: var(--radius); padding: 10px 14px; line-height: 1.35; }
+.feature .ic { width: 36px; height: 36px; border-radius: 50%; background: var(--soft); display: flex; align-items: center; justify-content: center; font-size: 18px; flex: none; }
+.feature b { font-weight: 800; }
+.badge { display: inline-flex; align-items: center; gap: 6px; background: var(--soft); color: var(--orange-dark); border-radius: 14px; padding: 4px 13px; font-size: 13px; font-weight: 800; }
+.foot { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 20px 26px; position: relative; z-index: 1; }
+
+/* ---------- 4b. Sign up / log in ---------- */
+.auth { min-height: 100%; display: flex; flex-direction: column; }
+.auth-card {
+  width: 100%; max-width: 380px; margin: 0 auto; padding: 10px 26px 30px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.auth-card h2 { text-align: center; font-size: 22px; }
+.auth-card .boop { align-self: center; }
+.steps { display: flex; gap: 6px; justify-content: center; }
+.steps span { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.steps span.on { background: var(--orange); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.chip-radio input { display: none; }
+.chip-radio span {
+  display: inline-block; padding: 6px 14px; border-radius: 16px;
+  border: 1px solid var(--line-strong); background: #fff; cursor: pointer; font-weight: 700;
+}
+.chip-radio input:checked + span { border-color: var(--orange); color: var(--orange-dark); background: var(--soft); }
+.avatar-pick { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.avatar-pick label { cursor: pointer; }
+.avatar-pick input { display: none; }
+.avatar-pick .avatar { border: 2px solid transparent; transition: transform .15s; }
+.avatar-pick label:hover .avatar { transform: scale(1.08); }
+.avatar-pick input:checked + .avatar { border-color: var(--orange); background: var(--soft); }
+.field-label { font-size: 13px; font-weight: 800; color: var(--text-2); margin-bottom: -6px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+@media (max-width: 640px) {
+  .features { grid-template-columns: 1fr; max-width: 360px; }
+  .hero h1 { font-size: 32px; }
+  .top { padding: 14px 16px; }
+}

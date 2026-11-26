@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "macros.html" import boop, logo %}
+{% block title %}Boop: your friendly pet care assistant{% endblock %}
+{% block body %}
+<div class="paws" aria-hidden="true">
+  {% for x, y, r, d in [(8, 70, 20, 0), (12, 62, 30, 1), (17, 55, 25, 2), (21, 47, 35, 3), (80, 30, -20, 4.5), (84, 38, -30, 5.5), (88, 46, -25, 6.5), (92, 54, -35, 7.5)] %}
+  <i style="left:{{ x }}%;top:{{ y }}%;transform:rotate({{ r }}deg);animation-delay:{{ d }}s"></i>
+  {% endfor %}
+</div>
+
+<header class="top">
+  {{ logo(30) }}
+  <span class="spacer"></span>
+  <a href="{{ url_for('login') }}">Log in</a>
+  <a class="btn" href="{{ url_for('signup') }}">Sign up</a>
+</header>
+
+<main class="hero">
+  <div class="pop">{{ boop("happy", 130, "float") }}</div>
+  <h1>Hi, I'm Boop!</h1>
+  <div class="tagline">Your friendly pet care assistant</div>
+  <div class="oneliner">Ask, learn, and love your pet better.</div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('signup') }}">Get started &rarr;</a>
+    <a class="btn btn-ghost" href="{{ url_for('login') }}">I have an account</a>
+  </div>
+</main>
+
+<section class="features">
+  <div class="feature"><span class="ic">💬</span><div><b>Ask anything</b><br><span class="small">Food, health and play</span></div></div>
+  <div class="feature"><span class="ic">📚</span><div><b>Trusted sources</b><br><span class="small">See where answers come from</span></div></div>
+  <div class="feature"><span class="ic">🐾</span><div><b>Knows your pets</b><br><span class="small">Profiles, notes, reminders</span></div></div>
+</section>
+
+<footer class="foot">
+  <span class="badge">✨ Made with my own GPT, built from scratch</span>
+  <span class="small center">Boop is still learning and can make mistakes. For health and emergencies, please consult a vet.</span>
+</footer>
+{% endblock %}

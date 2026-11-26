@@ -49,6 +49,15 @@ def login_required(view):
     return wrapped
 
 
+@app.context_processor
+def current_user():
+    """Makes 'user' (the logged-in user, or None) available in every page template."""
+    user = None
+    if "user_id" in session:
+        user = db.get_db().execute("SELECT * FROM users WHERE id = ?", (session["user_id"],)).fetchone()
+    return {"user": user}
+
+
 # ---------- Pages ----------
 
 @app.route("/")
@@ -56,6 +65,22 @@ def welcome():
     if "user_id" in session:
         return redirect(url_for("chat"))
     return render_template("welcome.html")
+
+
+# Sign up and log in are built next; for now these doors lead back to the welcome page.
+@app.route("/signup")
+def signup():
+    return redirect(url_for("welcome"))
+
+
+@app.route("/login")
+def login():
+    return redirect(url_for("welcome"))
+
+
+@app.route("/chat")
+def chat():
+    return redirect(url_for("welcome"))
 
 
 if __name__ == "__main__":
