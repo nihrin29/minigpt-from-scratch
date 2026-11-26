@@ -16,7 +16,7 @@ import sys
 from datetime import date
 from functools import wraps
 
-from flask import Flask, redirect, render_template, request, session, url_for
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import content
@@ -25,6 +25,8 @@ import db
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)          # D:\MiniGPT (model.py, rag.py, rag_chat.py live here)
 sys.path.insert(0, ROOT)
+
+from assistant import boop  # noqa: E402  (needs ROOT on the path first: it uses rag.py and rag_chat.py)
 
 app = Flask(__name__)
 
@@ -232,6 +234,80 @@ def chat(chat_id=None):
                     starters=content.starters(pet))
 
 
+# ---------- Chat API (the chat page calls these with fetch, they answer in JSON) ----------
+
+@app.route("/api/ask", methods=["POST"])
+@login_required
+def api_ask():
+    """question -> Boop's answer. Saves both messages, and starts a new chat if needed."""
+    data = request.get_json()
+    question = (data.get("question") or "").strip()[:500]
+    if not question:
+        return jsonify({"error": "Please type a question."}), 400
+    skip = int(data.get("skip") or 0)                 # "show another source" asks again, skipping the best results
+    con = db.get_db()
+    pets = user_pets()
+    pet = active_pet(pets)
+
+    chat_id = data.get("chat_id")
+    if chat_id and not con.execute("SELECT 1 FROM chats WHERE id = ? AND user_id = ?", (chat_id, session["user_id"])).fetchone():
+        chat_id = None
+    if not chat_id:                                    # first question -> new chat, titled with the question
+        title = question if len(question) <= 40 else question[:38].rstrip() + "…"
+        chat_id = con.execute("INSERT INTO chats (user_id, pet_id, title) VALUES (?, ?, ?)",
+                              (session["user_id"], pet["id"] if pet else None, title)).lastrowid
+    if not skip:
+        con.execute("INSERT INTO messages (chat_id, role, text) VALUES (?, 'user', ?)", (chat_id, question))
+    con.commit()
+
+    r = boop.answer(question, pet, skip=skip)          # the slow part: search + my GPT
+
+    msg_id = con.execute(
+        "INSERT INTO messages (chat_id, role, text, sources, mood, safety, note) VALUES (?, 'boop', ?, ?, ?, ?, ?)",
+        (chat_id, r["text"], json.dumps({"list": r["sources"], "used": r["used"], "emergency": r["emergency"],
+                                         "followups": r["followups"], "question": question, "skip": skip}),
+         r["mood"], json.dumps(r["safety"]) if r["safety"] else None, r["note"])).lastrowid
+    con.commit()
+    return jsonify({"chat_id": chat_id, "message": message_json(
+        con.execute("SELECT * FROM messages WHERE id = ?", (msg_id,)).fetchone()), "seconds": r["seconds"]})
+
+
+def own_message(message_id):
+    """A Boop message, but only if it belongs to the logged-in user."""
+    return db.get_db().execute(
+        "SELECT m.* FROM messages m JOIN chats c ON c.id = m.chat_id WHERE m.id = ? AND c.user_id = ?",
+        (message_id, session["user_id"])).fetchone()
+
+
+@app.route("/api/feedback", methods=["POST"])
+@login_required
+def api_feedback():
+    data = request.get_json()
+    if not own_message(data["message_id"]):
+        return jsonify({"error": "not found"}), 404
+    con = db.get_db()
+    if data["value"] in (1, -1):
+        con.execute("INSERT OR REPLACE INTO feedback (message_id, value) VALUES (?, ?)", (data["message_id"], data["value"]))
+    else:
+        con.execute("DELETE FROM feedback WHERE message_id = ?", (data["message_id"],))
+    con.commit()
+    return jsonify({"ok": True})
+
+
+@app.route("/api/notes", methods=["POST"])
+@login_required
+def api_save_note():
+    """📌 Save to Brian's notes: copies Boop's answer into the pet's notes."""
+    m = own_message(request.get_json()["message_id"])
+    pet = active_pet(user_pets())
+    if not m or not pet:
+        return jsonify({"error": "Add a pet first to save notes."}), 400
+    con = db.get_db()
+    con.execute("INSERT INTO notes (pet_id, text) VALUES (?, ?)", (pet["id"], m["text"]))
+    con.commit()
+    return jsonify({"ok": True, "pet": pet["name"]})
+
+
 # Pages that are built next (placeholders for now)
 @app.route("/pets")
 @login_required
@@ -264,8 +340,10 @@ def session_user():
 def message_json(m):
     """A message row from the database -> a plain dict the browser can use."""
     keys = m.keys()
+    extra = json.loads(m["sources"]) if m["sources"] else {}
     return {"id": m["id"], "role": m["role"], "text": m["text"], "mood": m["mood"], "note": m["note"],
-            "sources": json.loads(m["sources"]) if m["sources"] else [],
+            "sources": extra.get("list", []), "used": extra.get("used"), "emergency": extra.get("emergency", False),
+            "followups": extra.get("followups", []), "question": extra.get("question"), "skip": extra.get("skip", 0),
             "safety": json.loads(m["safety"]) if m["safety"] else None,
             "feedback": m["feedback"] if "feedback" in keys else None}
 

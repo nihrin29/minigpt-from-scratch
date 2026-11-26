@@ -32,15 +32,20 @@ class PetAssistant:
         self.model.load_state_dict(ckpt["model"])
         self.retriever = SentenceRetriever(passages)
 
-    def ask(self, question, k=3):
-        found = self.retriever.search(question, k=k)
+    def ask(self, question, k=3, search_query=None, skip=0):
+        """search_query: what to search for (the app adds the pet type, e.g. "... cat"); default = the question.
+        skip: leave out the best N search results (the app's "show another source" button)."""
+        self.last = {}
+        found = self.retriever.search(search_query or question, k=k + skip)[skip:]
         if not found or found[0]["score"] < MIN_SCORE:
             return {"answer": NOT_FOUND, "sources": found, "used": None, "note": "nothing relevant found"}
 
         context = "\n".join(f"[{i + 1}] {f['text']}" for i, f in enumerate(found))
         prompt = f"Context: {context}\nQuestion: {question}\nAnswer:"
         ids = torch.tensor([self.tok.encode(prompt)], dtype=torch.long, device=self.device)
+        self.last = {"prompt": prompt, "prompt_tokens": ids.shape[1]}   # kept for the app's Developer page
         out = self.model.generate(ids, max_new_tokens=80, temperature=0, stop_id=self.tok.eot_id)[0].tolist()
+        self.last["new_tokens"] = len(out) - ids.shape[1]
         answer = self.tok.decode(out[ids.shape[1]:]).replace("<|endoftext|>", "").strip()
         answer = answer.split("\n")[0].strip()           # one answer only: stop at a new line
         if not answer or "Question:" in answer or "Answer:" in answer or answer.rstrip("?") in question:

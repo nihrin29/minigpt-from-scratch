@@ -275,3 +275,46 @@ body.app { overflow: hidden; }
   .thread { padding: 14px 12px 8px; }
   .ask { padding: 4px 10px 10px; }
 }
+
+/* ---------- 8. Chat messages ---------- */
+.msg { margin-bottom: 18px; animation: slide-in .3s ease both; }
+.msg.me { display: flex; justify-content: flex-end; align-items: flex-end; gap: 8px; }
+.msg.me .bubble { background: var(--me); border-radius: 18px 18px 4px 18px; padding: 9px 14px; max-width: 75%; white-space: pre-wrap; }
+.msg.boop .who { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.msg.boop .who b { color: var(--orange-dark); font-weight: 800; }
+.msg.boop .who svg { animation: fade-in .4s ease; }
+.msg.boop .answer { font-size: 16px; line-height: 1.65; padding-left: 2px; }
+.mark { border: none; background: var(--soft); color: var(--orange-dark); font: inherit; font-size: 13px; font-weight: 800; border-radius: 6px; padding: 0 5px; cursor: pointer; }
+.mark:hover { background: #FAD9C6; }
+.safety { border-radius: 12px; padding: 8px 12px; margin: 4px 0 8px; font-size: 14px; line-height: 1.45; }
+.safety-top { display: flex; gap: 6px; align-items: baseline; margin-bottom: 2px; }
+.safety .verified { font-size: 12px; font-weight: 700; }
+.safety.toxic { background: var(--red-bg); color: var(--red); }
+.safety.careful { background: var(--amber-bg); color: var(--amber); }
+.safety.safe { background: var(--grey-bg); color: var(--grey); }
+.emergency { background: #FCE3E0; color: var(--red); border: 1.5px solid #F1A69B; border-radius: 12px; padding: 8px 12px; margin: 4px 0 8px; font-weight: 800; font-size: 14px; }
+.emergency a { color: var(--red); text-decoration: underline; }
+.after { animation: fade-in .3s ease; }
+.sources-btn { margin-top: 8px; border: 1px solid var(--line-strong); background: #fff; color: var(--orange-dark); font: inherit; font-size: 13px; font-weight: 800; border-radius: 14px; padding: 3px 11px; cursor: pointer; }
+.sources-btn:hover { background: var(--soft); }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 6px; }
+.act { border: none; background: none; font: inherit; font-size: 15px; color: var(--text-2); cursor: pointer; padding: 3px 7px; border-radius: 8px; }
+.act:hover { background: var(--soft); }
+.act.on { background: #FAD9C6; }
+.act.pin { font-size: 13px; font-weight: 800; color: var(--orange-dark); border: 1px solid var(--line-strong); border-radius: 14px; margin-left: 4px; }
+.act.pin.saved { background: var(--soft); }
+.bounce { animation: pin-bounce .5s ease; }
+@keyframes pin-bounce { 30% { transform: translateY(-6px); } 60% { transform: translateY(1px); } }
+.followups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { border: 1px solid #F2CFA0; background: #fff; color: var(--text); font: inherit; font-size: 13px; font-weight: 700; border-radius: 14px; padding: 4px 11px; cursor: pointer; }
+.chip:hover { border-color: var(--orange); background: var(--soft); }
+.msg.thinking .small { padding-left: 4px; }
+.heart { position: fixed; pointer-events: none; z-index: 60; font-size: 16px; animation: heart-up 1.2s ease-out both; }
+@keyframes heart-up { from { transform: translateY(0) scale(.6); opacity: 1; } to { transform: translateY(-70px) scale(1.2); opacity: 0; } }
+.mic.listening { background: var(--red-bg); animation: bounce 1s infinite; }
+
+.src-card { background: #fff; border: 1px solid var(--line-strong); border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.5; }
+.src-card.on { border: 2px solid var(--orange); }
+.src-meta { display: flex; flex-wrap: wrap; gap: 6px 8px; white-space: nowrap; align-items: center; margin: 3px 0 5px; font-size: 12px; font-weight: 700; color: var(--text-2); }
+.tag { background: var(--soft); color: var(--orange-dark); border-radius: 8px; padding: 1px 7px; }
+.src-text { margin-bottom: 4px; }

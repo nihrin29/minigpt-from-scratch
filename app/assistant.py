@@ -1,0 +1,161 @@
+"""
+Boop's brain: turns one question into one answer. The flow:
+
+  question
+    -> small talk?  ("hi", "thanks", "bye")         -> friendly reply + mood, no model needed
+    -> safety check (safety.py, the checked list)    -> ❌ / ⚠️ / ✅ badge
+    -> PetAssistant.ask (rag_chat.py)                -> search 3 sentences -> my GPT copies the right one
+    -> mood + emergency banner + follow-up chips     -> simple rules (normal code)
+
+The model is loaded once (the first time someone asks) and kept in memory.
+If out/rag/ckpt.pt is not on the laptop yet, Boop still works in "sources only" mode:
+it shows the best sentence the search found, and switches to the model as soon as the file exists.
+"""
+
+import os
+import re
+import threading
+import time
+
+import safety
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MODEL_PATH = os.environ.get("BOOP_MODEL", os.path.join(ROOT, "out", "rag", "ckpt.pt"))
+PASSAGES = os.path.join(ROOT, "data", "rag", "passages.jsonl")
+NOT_FOUND = "I couldn't find this in my sources. Please ask a vet."
+
+# Words that mean "this could be an emergency" -> worried Boop + red banner with Find a vet
+DANGER = ["poison", "poisoned", "poisoning", "vomit", "vomiting", "throwing up", "blood", "bleeding", "seizure",
+          "seizures", "fitting", "collapsed", "collapse", "not breathing", "can't breathe", "cant breathe",
+          "choking", "hit by a car", "unconscious", "won't wake", "swallowed", "overdose", "emergency", "dying"]
+ATE = ["ate", "eaten", "eat some", "swallowed", "licked", "chewed", "drank", "got into"]
+
+HELLO = ["hi", "hello", "hey", "hiya", "good morning", "good evening", "good afternoon", "yo"]
+THANKS = ["thanks", "thank you", "thx", "ty", "love it", "love you", "great", "awesome", "perfect", "helpful"]
+BYE = ["bye", "goodbye", "good night", "goodnight", "see you", "see ya", "later", "cya", "gotta go"]
+
+FOLLOW_UPS = {   # topic word -> follow-up questions (shown as chips under the answer)
+    "vaccin": ["How often does a {k} need vaccines?", "What vaccines does a {k} need?"],
+    "worm": ["How often should I deworm my {k}?", "What are signs of worms in a {k}?"],
+    "flea": ["How do I get rid of fleas?", "How often should I give flea treatment?"],
+    "vomit": ["When should I take my {k} to the vet for vomiting?", "What can I feed a {k} with an upset stomach?"],
+    "teeth": ["How do I brush my {k}'s teeth?", "What are signs of dental problems?"],
+    "eat": ["What human foods are toxic to {k}s?", "How often should I feed my {k}?"],
+    "food": ["What human foods are toxic to {k}s?", "How often should I feed my {k}?"],
+    "groom": ["How often should I brush my {k}?", "How do I trim my {k}'s nails?"],
+    "weight": ["How do I know if my {k} is overweight?", "How much exercise does a {k} need?"],
+    "plant": ["Which plants are safe for {k}s?", "What should I do if my {k} ate a toxic plant?"],
+}
+
+
+def has_any(text, words):
+    t = " " + re.sub(r"[^a-z' ]", " ", text.lower()) + " "
+    t = re.sub(r"\s+", " ", t)
+    return any(f" {w} " in t for w in words)
+
+
+class Boop:
+    def __init__(self):
+        self.bot = None           # PetAssistant (my GPT + search), loaded on first use
+        self.retriever = None     # search only, used while the model file is missing
+        self.lock = threading.Lock()   # one question at a time on the GPU
+
+    # ---------- loading ----------
+    def model_ready(self):
+        return os.path.exists(MODEL_PATH)
+
+    def load(self):
+        if self.bot is None and self.model_ready():
+            from rag_chat import PetAssistant
+            self.bot = PetAssistant(MODEL_PATH, PASSAGES)
+            self.retriever = self.bot.retriever
+        if self.retriever is None:
+            from rag import SentenceRetriever
+            self.retriever = SentenceRetriever(PASSAGES)
+
+    # ---------- small talk ----------
+    def small_talk(self, q, pet_name):
+        words = re.sub(r"[^a-z' ]", " ", q.lower()).split()
+        if len(words) > 6:
+            return None
+        who = pet_name or "your pet"
+        if has_any(q, BYE):
+            return "Bye! Take good care of " + who + " 🐾", "sleepy"
+        if has_any(q, THANKS):
+            return "You're welcome! Give " + who + " a cuddle from me 💛", "winky"
+        if has_any(q, HELLO):
+            return f"Hi! I'm Boop. Ask me anything about {who}'s care.", "happy"
+        return None
+
+    # ---------- the main step ----------
+    def answer(self, question, pet=None, skip=0):
+        """Returns everything the chat and the Developer page show for one question."""
+        start = time.time()
+        pet_kind = pet["kind"] if pet else None
+        pet_name = pet["name"] if pet else None
+        result = {"question": question, "safety": None, "emergency": False, "followups": [],
+                  "sources": [], "used": None, "prompt": None, "prompt_tokens": None, "new_tokens": None,
+                  "model": "MiniGPT RAG v3" if self.model_ready() else "sources only (model file not found)"}
+
+        chat = None if skip else self.small_talk(question, pet_name)
+        if chat:
+            result.update(text=chat[0], mood=chat[1], note="small talk", seconds=0.0)
+            return result
+
+        # 1. Safety check: the verified list, independent of the model
+        result["safety"] = safety.check(question, pet_kind)
+        kind = safety.pet_kind_in(question, pet_kind)
+
+        # 2. Search + my GPT. The pet type is added to the SEARCH only, as a small hint.
+        search_query = question if has_any(question, sum(safety.KIND_WORDS.values(), [])) or not pet_kind \
+            else f"{question} {pet_kind}"
+        with self.lock:
+            self.load()
+            # Off-topic check WITHOUT the pet hint: "Which phone should I buy?" + "cat" must not find cat facts
+            raw = self.retriever.search(question, k=1)
+            if not raw or raw[0]["score"] < 0.15:
+                r = {"answer": NOT_FOUND, "sources": [], "used": None, "note": "nothing relevant found"}
+            elif self.bot:
+                r = self.bot.ask(question, search_query=search_query, skip=skip)
+                result.update(self.bot.last)
+            else:
+                found = self.retriever.search(search_query, k=3 + skip)[skip:]
+                ok = found and found[0]["score"] >= 0.15
+                r = {"answer": found[0]["text"] if ok else NOT_FOUND, "sources": found,
+                     "used": found[0] if ok else None,
+                     "note": "sources only: showed the best search result" if ok else "nothing relevant found"}
+
+        result["text"] = r["answer"]
+        result["note"] = r["note"]
+        result["sources"] = [{"text": s["text"], "title": s["title"], "source": s["source"], "url": s.get("url", ""),
+                              "score": round(s["score"], 3)} for s in r["sources"]]
+        if r["used"] is not None:
+            result["used"] = next((i for i, s in enumerate(r["sources"]) if s["text"] == r["used"]["text"]), None)
+        not_found = r["answer"] == NOT_FOUND or r["answer"].startswith("I couldn't find")
+
+        # 3. Mood + emergency banner (simple rules)
+        level = result["safety"]["level"] if result["safety"] else None
+        danger = has_any(question, DANGER) or (level == "toxic" and has_any(question, ATE))
+        result["emergency"] = danger
+        if danger or level == "toxic":
+            result["mood"] = "worried"
+        elif not_found:
+            result["mood"] = "confused"
+            result["text"] = NOT_FOUND
+        else:
+            result["mood"] = "happy"
+
+        # 4. Follow-up chips
+        k = kind if kind in ("cat", "dog", "rabbit") else "pet"
+        if result["safety"] and level == "toxic":
+            result["followups"].append(f"What should I do if my {k} ate {result['safety']['match']}?")
+        for word, qs in FOLLOW_UPS.items():
+            if word in question.lower():
+                result["followups"] += [x.format(k=k) for x in qs]
+                break
+        result["followups"] = [f for f in dict.fromkeys(result["followups"]) if f.lower() != question.lower()][:2]
+        result["seconds"] = round(time.time() - start, 2)
+        return result
+
+
+boop = Boop()
