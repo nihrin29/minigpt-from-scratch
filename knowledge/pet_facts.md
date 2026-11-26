@@ -52,7 +52,8 @@ Fleas and ticks spread diseases. Check pets regularly, especially after they hav
 
 ## Vaccination and rabies (important in Bangladesh)
 Rabies is almost always fatal once symptoms appear, but it is preventable with vaccination. Dogs and cats should be vaccinated against rabies.
-If a person is bitten or scratched by a dog (including a stray dog), cat or other animal, wash the wound immediately with soap and running water for about 15 minutes, then go to a hospital quickly for rabies vaccination.
+If you are bitten by a stray dog, a pet dog, a cat or another animal, wash the wound immediately with soap and running water for about 15 minutes, then go to a hospital quickly for rabies vaccination.
+If a dog bit or a cat scratched you, your son, daughter or child and broke the skin, wash the wound with soap and water for 15 minutes and see a doctor about rabies vaccination.
 Puppies are usually vaccinated against parvovirus and distemper starting at around 6 to 8 weeks of age, with boosters every few weeks. Kittens are vaccinated against panleukopenia and cat flu. Follow a vet's schedule.
 
 ## Heat
@@ -68,9 +69,20 @@ Trap-neuter-return (TNR) programs neuter community cats and dogs and return them
 Vaccinating stray dogs against rabies protects both the animals and people.
 
 ## Vomiting and diarrhoea
-A dog or cat that vomits once but is otherwise active may be fine, but repeated vomiting, blood, weakness or a swollen belly needs a vet quickly.
+A dog or cat that vomits once but is otherwise active may be fine, but repeated vomiting, blood in the vomit or weakness needs a vet quickly.
 Diarrhoea that lasts more than a day or two, or contains blood, should be checked by a vet. Make sure the pet keeps drinking water.
 Puppies and kittens with vomiting or diarrhoea can become dehydrated very fast and should see a vet early.
+
+## Urinary problems
+Blood in a cat's or dog's urine, peeing small amounts often, straining, or crying while peeing can mean a urinary tract problem such as cystitis, bladder stones or an infection. See a vet soon.
+A male cat that keeps going to the litter box and trying to pee but nothing or very little comes out may have a blocked urethra. This is an emergency that can be fatal within a day or two. Go to a vet immediately.
+Cats with urinary problems often pee outside the litter box, lick their genitals a lot, or seem stressed. More water (wet food, fresh water) and less stress help prevent repeat problems.
+Drinking and peeing much more than usual can be a sign of kidney disease or diabetes, especially in older pets, and should be checked by a vet.
+
+## Teeth, belly and skin
+Bad breath, red or bleeding gums, drooling or trouble chewing are signs of dental (gum) disease in dogs and cats. A vet can clean the teeth, and regular brushing helps prevent it.
+A dog with a swollen, hard belly that tries to vomit but brings nothing up may have bloat (gastric dilatation-volvulus). This is a life-threatening emergency. Go to a vet immediately.
+Itching, scratching and hair loss in dogs and cats can be caused by fleas, mites (mange), allergies or ringworm. A vet can find the cause and give the right treatment.
 
 ## Eyes and ears
 Red, cloudy, swollen or watery eyes, or squinting, can mean an infection or injury and should be checked by a vet.

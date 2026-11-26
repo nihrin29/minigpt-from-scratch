@@ -34,6 +34,13 @@ WIKIPEDIA = [
     "Permethrin", "Dog grooming", "Cat behavior", "Dog behavior", "Canine distemper",
     "Carnivore protoparvovirus 1", "Feline immunodeficiency virus", "Dermatophytosis", "Pet food",
     "Persin", "Macadamia", "Sago palm",
+    # common health problems owners ask about
+    "Feline lower urinary tract disease", "Feline idiopathic cystitis", "Bladder stone (animal)", "Diabetes in cats",
+    "Diabetes in dogs", "Feline hyperthyroidism", "Kennel cough", "Feline calicivirus", "Feline viral rhinotracheitis",
+    "Gastric dilatation volvulus", "Leptospirosis", "Mange", "Otodectes cynotis", "Giardiasis", "Dipylidium caninum",
+    "Ctenocephalides felis", "Toxoplasmosis", "Hairball", "Canine hip dysplasia", "Periodontal disease",
+    "Feline infectious peritonitis", "Feline leukemia virus", "Heartworm", "Canine coronavirus", "Pyometra",
+    "Separation anxiety disorder", "Cat litter", "Puppy", "Kitten", "Cat", "Dog",
 ]
 WEB_PAGES = [
     ("FDA", "Potentially Dangerous Items for Your Pet",
@@ -117,6 +124,20 @@ def stack_exchange(path):
     return out
 
 
+def big_red_bark(path):
+    """Big Red Bark Chat (MIT): 12,385 real pet-owner questions with answers from Cornell's dog-health assistant."""
+    out = []
+    for r in json.load(open(path, encoding="utf-8")):
+        q = " ".join((r.get("question") or "").split())[:300]
+        a = re.sub(r"\*\*(.+?)\*\*", r"\1", r.get("response") or "")
+        a = re.sub(r"(?m)^#{1,6}\s*", "", a).replace("*", "")
+        a = " ".join(re.sub(r"\s+", " ", a).split()[:150])
+        if q and a:
+            out.append({"text": f"Question: {q} Answer: {a}", "title": q[:80],
+                        "source": "Big Red Bark Chat, Cornell (MIT)", "url": "https://huggingface.co/datasets/Sr523/big-red-bark-chat-evaluation"})
+    return out
+
+
 def fact_sheet(path):
     out = []
     for block in re.split(r"(?m)^## ", open(path, encoding="utf-8").read())[1:]:
@@ -145,6 +166,7 @@ def main(out_path):
         except Exception as e:
             print(f"  skipped {src}: {title} ({e})")
     passages += stack_exchange("data/raw/pets/pets_se.jsonl.gz")
+    passages += big_red_bark("data/raw/pets/brbc_dataset.json")
     passages += fact_sheet("knowledge/pet_facts.md")
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)

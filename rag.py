@@ -36,6 +36,9 @@ def stem(w):
 
 
 SAME = {"bitten": "bite", "bit": "bite", "diarrhoea": "diarrhea", "faeces": "feces", "fed": "feed", "feeding": "feed", "meal": "feed", "meals": "feed",
+         "pee": "urine", "pees": "urine", "peeing": "urine", "urinate": "urine", "urinating": "urine", "urination": "urine",
+         "losing": "loss", "lose": "loss", "lost": "loss", "throwing": "vomit", "puke": "vomit", "puking": "vomit",
+         "tummy": "belly", "stomach": "belly", "abdomen": "belly",
          "colour": "color", "behaviour": "behavior", "anaemia": "anemia", "oesophagus": "esophagus"}
 
 
@@ -47,7 +50,8 @@ def words(text):
 class Retriever:
     def __init__(self, path="data/rag/passages.jsonl"):
         self.passages = [json.loads(line) for line in open(path, encoding="utf-8")]
-        counts = [Counter(words(p["text"])) for p in self.passages]
+        # "match" (if present) is the text used for searching; "text" is what gets shown and given to the model
+        counts = [Counter(words(p.get("match", p["text"]))) for p in self.passages]
         n = len(self.passages)
         df = Counter(w for c in counts for w in c)                                # in how many passages each word appears
         self.idf = {w: math.log((n + 1) / (d + 1)) + 1 for w, d in df.items()}   # rare words get a bigger weight
@@ -68,10 +72,18 @@ class Retriever:
             for i, pv in self.index[w]:
                 scores[i] += (qv / norm) * pv
         if prefer_articles:   # trust checked sources more: fact sheet > WHO/FDA/EPA > Wikipedia > forum
-            weights = {"fact sheet": 1.5, "WHO": 1.3, "FDA": 1.3, "EPA": 1.3, "Wikipedia": 1.0}
+            weights = {"fact sheet": 1.5, "WHO": 1.3, "FDA": 1.3, "EPA": 1.3, "Wikipedia": 1.0,
+                       "Big Red Bark": 0.8, "Stack Exchange": 0.75}
             for i in scores:
                 src = self.passages[i]["source"]
                 scores[i] *= next((w for k, w in weights.items() if k in src), 0.9)
+        # Right animal: if the question is about a cat, push down sentences only about dogs (and the other way round)
+        asks_cat, asks_dog = bool(CAT.search(question)), bool(DOG.search(question))
+        if asks_cat != asks_dog:
+            for i in scores:
+                t = self.passages[i]["text"]
+                if (asks_cat and DOG.search(t) and not CAT.search(t)) or (asks_dog and CAT.search(t) and not DOG.search(t)):
+                    scores[i] *= 0.5
         for i in scores:      # very short sentences get unfairly high cosine scores, so lower them a bit
             if len(self.passages[i]["text"].split()) < 8:
                 scores[i] *= 0.75
@@ -85,6 +97,19 @@ def split_sentences(text):
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if len(s.split()) >= 5]
 
 
+FILLER = re.compile(r"(?i)\b(i understand|let me|based on your|great question|i'd be happy|i would be happy|hello|hi there|"
+                    r"i'm sorry|i am sorry|your previous|feel free|i hope this|i need to be honest|good question|thank you)\b")
+
+
+def useful(s):
+    """Drop chat filler and questions from Q&A answers; keep sentences that state a fact or advice."""
+    return not s.rstrip().endswith("?") and not FILLER.search(s)
+
+
+DOG = re.compile(r"(?i)\b(dogs?|pupp(y|ies)|canines?)\b")
+CAT = re.compile(r"(?i)\b(cats?|kittens?|felines?)\b")
+
+
 class SentenceRetriever(Retriever):
     """
     Same TF-IDF search, but over single SENTENCES instead of whole passages.
@@ -92,13 +117,22 @@ class SentenceRetriever(Retriever):
     and this is exactly what the RAG fine-tune data (make_rag_data.py) trains the model on.
     """
 
-    def __init__(self, path="data/rag/passages.jsonl", include_forum=False):
+    def __init__(self, path="data/rag/passages.jsonl", include_forum=True):
         import tempfile
         rows = []
         for line in open(path, encoding="utf-8"):
             p = json.loads(line)
-            if not include_forum and "Stack Exchange" in p["source"]:
-                continue                                   # keep checked sources only
+            is_qa = p["text"].startswith("Question:")
+            if not include_forum and is_qa:
+                continue
+            if is_qa:
+                # Q&A (Big Red Bark, Stack Exchange): use the first 4 answer sentences. Each one is SEARCHED
+                # together with its question ("match"), but only the sentence itself is shown/given to the model.
+                q, _, a = p["text"][len("Question:"):].partition(" Answer: ")
+                for s in [s for s in split_sentences(a) if 6 <= len(s.split()) <= 45 and useful(s)][:4]:
+                    rows.append(json.dumps({"text": s, "match": f"{q} {s}", "title": p["title"],
+                                            "source": p["source"], "url": p["url"]}))
+                continue
             # fact-sheet lines are already short facts: keep each line whole (splitting loses meaning)
             units = [re.sub(r"^[^:]{1,80}:\s", "", p["text"])] if "fact sheet" in p["source"] else split_sentences(p["text"])
             for s in units:
