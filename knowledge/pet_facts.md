@@ -5,7 +5,7 @@ Short facts for topics the open sources cover only partly. Each fact was checked
 
 ## Toxic foods
 Chocolate is poisonous to dogs and cats. It contains theobromine and caffeine. Dark and baking chocolate are the most dangerous. Even small amounts can cause vomiting, a racing heart, tremors or seizures. If a pet eats chocolate, contact a vet right away.
-Grapes and raisins can cause sudden kidney failure in dogs, even in small amounts. Never give them as treats.
+Grapes and raisins can cause sudden kidney failure in dogs, even in small amounts. Dogs should never eat grapes or raisins.
 Onions, garlic, leeks and chives damage red blood cells in dogs and cats. Cooked, raw and powdered forms are all harmful.
 Xylitol, a sweetener found in sugar-free gum, sweets and some peanut butters, causes a dangerous drop in blood sugar and liver failure in dogs.
 Cooked bones can splinter and pierce the mouth, throat or intestines. Do not give cooked chicken or fish bones to dogs or cats.
@@ -52,7 +52,7 @@ Fleas and ticks spread diseases. Check pets regularly, especially after they hav
 
 ## Vaccination and rabies (important in Bangladesh)
 Rabies is almost always fatal once symptoms appear, but it is preventable with vaccination. Dogs and cats should be vaccinated against rabies.
-If a person is bitten or scratched by a dog, cat or other animal, wash the wound immediately with soap and running water for about 15 minutes, then go to a hospital quickly for rabies vaccination.
+If a person is bitten or scratched by a dog (including a stray dog), cat or other animal, wash the wound immediately with soap and running water for about 15 minutes, then go to a hospital quickly for rabies vaccination.
 Puppies are usually vaccinated against parvovirus and distemper starting at around 6 to 8 weeks of age, with boosters every few weeks. Kittens are vaccinated against panleukopenia and cat flu. Follow a vet's schedule.
 
 ## Heat
@@ -66,6 +66,43 @@ To help an injured stray, keep a safe distance, contact a local animal rescue gr
 Feeding strays: give clean water and plain food, such as rice with plain cooked meat or eggs, without bones, onions or spices.
 Trap-neuter-return (TNR) programs neuter community cats and dogs and return them, which reduces the stray population over time.
 Vaccinating stray dogs against rabies protects both the animals and people.
+
+## Vomiting and diarrhoea
+A dog or cat that vomits once but is otherwise active may be fine, but repeated vomiting, blood, weakness or a swollen belly needs a vet quickly.
+Diarrhoea that lasts more than a day or two, or contains blood, should be checked by a vet. Make sure the pet keeps drinking water.
+Puppies and kittens with vomiting or diarrhoea can become dehydrated very fast and should see a vet early.
+
+## Eyes and ears
+Red, cloudy, swollen or watery eyes, or squinting, can mean an infection or injury and should be checked by a vet.
+Head shaking, scratching the ears, a bad smell or dark discharge from the ears can mean an ear infection or ear mites.
+
+## Pain, limping and wounds
+Limping, crying when touched or not wanting to move are signs of pain. Rest the pet and see a vet if it does not improve within a day.
+Clean small wounds gently with clean water and keep the pet from licking them. Deep wounds, bites and heavy bleeding need a vet.
+
+## Breathing and coughing
+Fast, noisy or open-mouth breathing in a cat, blue gums, or struggling to breathe is an emergency. Go to a vet immediately.
+A cough that lasts more than a few days can be caused by infection, heartworm or heart disease and should be checked by a vet.
+
+## Weight
+You should be able to feel a pet's ribs easily under a thin layer of fat. A pet whose ribs you cannot feel is likely overweight.
+Sudden weight loss in a dog or cat can be a sign of illness and should be checked by a vet.
+
+## Neutering and pregnancy
+Neutering (spaying females and castrating males) prevents unwanted litters and can lower the risk of some cancers and roaming.
+A pregnant dog or cat needs good food, a quiet place to give birth and a vet check-up.
+
+## Medication
+Only give a pet medicine prescribed by a vet, at the dose the vet gives. Finish the whole course of antibiotics.
+
+## Behaviour
+Sudden changes in behaviour, such as hiding, aggression or toileting outside the litter box, can be a sign of pain or illness.
+Puppies bite and chew while teething. Give chew toys and gently redirect them instead of hitting.
+A cat may stop using its litter box if the box is dirty, in a noisy place, or if the cat has a urinary problem.
+
+## Grooming
+Brush pets regularly to remove loose hair and check the skin. Trim nails carefully, avoiding the pink quick.
+Bathing too often can dry out a pet's skin. Dogs usually need a bath only when dirty, and most cats rarely need one.
 
 ## Common myths
 Myth: a dry or warm nose means a dog is sick. Fact: nose temperature is not a reliable sign of health.

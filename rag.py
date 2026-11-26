@@ -17,20 +17,31 @@ from collections import Counter, defaultdict
 STOP = set("a an the and or of to in on for is are was were be been it its this that these those with as at by "
            "from my your our their his her i you we they he she do does did can could should would will how what "
            "why when which who whom if not no so but about into than then there here have has had just also very "
-           "me him them us any some much many more most".split())
+           "me him them us any some much many more most keep keeps get gets make okay ok know knowing".split())
 
 
 def stem(w):
-    """Very simple stemming: 'bites', 'bitten', 'biting' -> 'bit', so different word forms still match."""
-    for end in ("ings", "ing", "ies", "ied", "es", "ed", "en", "s", "e"):
-        if w.endswith(end) and len(w) - len(end) >= 3:
-            return w[: -len(end)]
+    """Simple stemming so word forms match: puppies->puppy, grapes->grap, grape->grap, biting->bit, kittens->kitten."""
+    if w.endswith("ies") and len(w) > 4:
+        w = w[:-3] + "y"
+    elif w.endswith("s") and not w.endswith("ss") and len(w) > 3:
+        w = w[:-1]
+    if w.endswith("ing") and len(w) > 5:
+        w = w[:-3]
+    elif w.endswith("ed") and len(w) > 4:
+        w = w[:-2]
+    if w.endswith("e") and len(w) > 3:
+        w = w[:-1]
     return w
 
 
+SAME = {"bitten": "bite", "bit": "bite", "diarrhoea": "diarrhea", "faeces": "feces", "fed": "feed", "feeding": "feed", "meal": "feed", "meals": "feed",
+         "colour": "color", "behaviour": "behavior", "anaemia": "anemia", "oesophagus": "esophagus"}
+
+
 def words(text):
-    """Lower-case, stemmed words without punctuation and common filler words."""
-    return [stem(w) for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in STOP and len(w) > 1]
+    """Lower-case, stemmed words without punctuation and common filler words (UK/US spellings unified)."""
+    return [stem(SAME.get(w, w)) for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in STOP and len(w) > 1]
 
 
 class Retriever:
@@ -56,12 +67,47 @@ class Retriever:
         for w, qv in qvec.items():
             for i, pv in self.index[w]:
                 scores[i] += (qv / norm) * pv
-        if prefer_articles:   # small boost for checked facts and articles over forum answers
+        if prefer_articles:   # trust checked sources more: fact sheet > WHO/FDA/EPA > Wikipedia > forum
+            weights = {"fact sheet": 1.5, "WHO": 1.3, "FDA": 1.3, "EPA": 1.3, "Wikipedia": 1.0}
             for i in scores:
-                if "Stack Exchange" not in self.passages[i]["source"]:
-                    scores[i] *= 1.15
+                src = self.passages[i]["source"]
+                scores[i] *= next((w for k, w in weights.items() if k in src), 0.9)
+        for i in scores:      # very short sentences get unfairly high cosine scores, so lower them a bit
+            if len(self.passages[i]["text"].split()) < 8:
+                scores[i] *= 0.75
         best = sorted(scores, key=scores.get, reverse=True)[:k]
         return [dict(self.passages[i], score=round(scores[i], 3)) for i in best]
+
+
+def split_sentences(text):
+    """Split a passage into sentences (drops the 'Title:' prefix and very short bits)."""
+    text = re.sub(r"^[^:]{1,80}:\s", "", text)
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if len(s.split()) >= 5]
+
+
+class SentenceRetriever(Retriever):
+    """
+    Same TF-IDF search, but over single SENTENCES instead of whole passages.
+    Short results fit in the model's 256-token window (3 sentences ≈ 60–100 words),
+    and this is exactly what the RAG fine-tune data (make_rag_data.py) trains the model on.
+    """
+
+    def __init__(self, path="data/rag/passages.jsonl", include_forum=False):
+        import tempfile
+        rows = []
+        for line in open(path, encoding="utf-8"):
+            p = json.loads(line)
+            if not include_forum and "Stack Exchange" in p["source"]:
+                continue                                   # keep checked sources only
+            # fact-sheet lines are already short facts: keep each line whole (splitting loses meaning)
+            units = [re.sub(r"^[^:]{1,80}:\s", "", p["text"])] if "fact sheet" in p["source"] else split_sentences(p["text"])
+            for s in units:
+                if len(s.split()) <= 45:
+                    rows.append(json.dumps({"text": s, "title": p["title"], "source": p["source"], "url": p["url"]}))
+        tmp = tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8")
+        tmp.write("\n".join(rows))
+        tmp.close()
+        super().__init__(tmp.name)
 
 
 if __name__ == "__main__":
