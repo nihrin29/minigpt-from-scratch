@@ -14,7 +14,8 @@ import secrets
 import sys
 from functools import wraps
 
-from flask import Flask, redirect, render_template, session, url_for
+from flask import Flask, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
 
@@ -67,20 +68,94 @@ def welcome():
     return render_template("welcome.html")
 
 
-# Sign up and log in are built next; for now these doors lead back to the welcome page.
-@app.route("/signup")
+# ---------- Accounts: sign up -> add pet -> chat, and log in / log out ----------
+
+@app.route("/signup", methods=["GET", "POST"])
 def signup():
-    return redirect(url_for("welcome"))
+    """Step 1: create the account. The password is hashed (scrambled one way) before saving."""
+    error = None
+    form = request.form
+    if request.method == "POST":
+        name, email, password = form["name"].strip(), form["email"].strip().lower(), form["password"]
+        if not name or "@" not in email or "." not in email.split("@")[-1]:
+            error = "Please enter your name and a valid email."
+        elif len(password) < 8:
+            error = "Your password needs at least 8 characters."
+        elif db.get_db().execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
+            error = "That email already has an account. Try logging in."
+        else:
+            con = db.get_db()
+            cur = con.execute("INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+                              (name, email, generate_password_hash(password)))
+            con.commit()
+            session.clear()
+            session["user_id"] = cur.lastrowid          # logged in straight away
+            return redirect(url_for("add_pet", first=1))
+    return render_template("signup.html", error=error, form=form)
 
 
-@app.route("/login")
+HEALTH_TYPES = {"Vaccination": 12, "Deworming": 3, "Flea treatment": 1, "Vet visit": 12, "Other": None}
+AVATARS = ["tuxedo", "patches", "midnight", "smokey", "puppy", "bunny"]
+
+
+@app.route("/pets/new", methods=["GET", "POST"])
+@login_required
+def add_pet():
+    """Step 2 (and later from My pets): add a pet, its avatar and optional health dates."""
+    error = None
+    form = request.form
+    if request.method == "POST":
+        name, kind = form.get("name", "").strip(), form.get("kind", "cat")
+        try:
+            age = float(form["age"]) if form.get("age", "").strip() else None
+        except ValueError:
+            age = -1
+        if not name:
+            error = "What's your pet's name?"
+        elif age is not None and not 0 <= age <= 40:
+            error = "Please enter the age in years (for example 5 or 0.5)."
+        else:
+            con = db.get_db()
+            cur = con.execute("INSERT INTO pets (user_id, name, kind, age_years, avatar) VALUES (?, ?, ?, ?, ?)",
+                              (session["user_id"], name, kind, age, form.get("avatar", "tuxedo")))
+            pet_id = cur.lastrowid
+            for field, kind_name in (("vaccination", "Vaccination"), ("deworming", "Deworming")):
+                if form.get(field):
+                    con.execute("INSERT INTO health (pet_id, kind, last_date, repeat_months) VALUES (?, ?, ?, ?)",
+                                (pet_id, kind_name, form[field], HEALTH_TYPES[kind_name]))
+            con.commit()
+            session["pet_id"] = pet_id                   # the chat talks about this pet
+            return redirect(url_for("chat"))
+    return render_template("add_pet.html", error=error, form=form, avatars=AVATARS,
+                           first=request.args.get("first"))
+
+
+@app.route("/login", methods=["GET", "POST"])
 def login():
+    error = None
+    if request.method == "POST":
+        email = request.form["email"].strip().lower()
+        row = db.get_db().execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        # check_password_hash scrambles the typed password the same way and compares the results
+        if row is None or not check_password_hash(row["password_hash"], request.form["password"]):
+            error = "That email and password don't match."
+        else:
+            session.clear()
+            session["user_id"] = row["id"]
+            return redirect(url_for("chat"))
+    return render_template("login.html", error=error, form=request.form)
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
     return redirect(url_for("welcome"))
 
 
 @app.route("/chat")
+@login_required
 def chat():
-    return redirect(url_for("welcome"))
+    return "The chat page is coming next. <a href='/logout'>Log out</a>"   # placeholder
 
 
 if __name__ == "__main__":

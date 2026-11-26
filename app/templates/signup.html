@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "macros.html" import logo %}
+{% block title %}Create your account · Boop{% endblock %}
+{% block body %}
+<div class="auth">
+  <header class="top">{{ logo(30) }}</header>
+  <form class="auth-card" method="post" novalidate>
+    <div class="steps" aria-label="Step 1 of 2"><span class="on"></span><span></span></div>
+    <h2>Create your account</h2>
+    {% if error %}<div class="flash">{{ error }}</div>{% endif %}
+    <input name="name" placeholder="Name" value="{{ form.get('name', '') }}" autocomplete="name" required>
+    <input name="email" type="email" placeholder="Email" value="{{ form.get('email', '') }}" autocomplete="email" required>
+    <input name="password" type="password" placeholder="Password (8+ characters)" autocomplete="new-password" required>
+    <button class="btn btn-block" type="submit">Next</button>
+    <div class="small center">Have an account? <a href="{{ url_for('login') }}">Log in</a></div>
+  </form>
+</div>
+{% endblock %}

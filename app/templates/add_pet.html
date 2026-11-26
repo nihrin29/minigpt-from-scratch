@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "macros.html" import logo, avatar %}
+{% block title %}Add your pet · Boop{% endblock %}
+{% block body %}
+<div class="auth">
+  <header class="top">{{ logo(30) }}</header>
+  <form class="auth-card" method="post" novalidate>
+    {% if first %}<div class="steps" aria-label="Step 2 of 2"><span class="on"></span><span class="on"></span></div>{% endif %}
+    <h2>Add your pet</h2>
+    {% if error %}<div class="flash">{{ error }}</div>{% endif %}
+    <input name="name" placeholder="Pet's name" value="{{ form.get('name', '') }}" required>
+
+    <div class="chips">
+      {% for k in ["cat", "dog", "rabbit", "other"] %}
+      <label class="chip-radio"><input type="radio" name="kind" value="{{ k }}" {% if form.get('kind', 'cat') == k %}checked{% endif %}><span>{{ k|capitalize }}</span></label>
+      {% endfor %}
+    </div>
+
+    <input name="age" inputmode="decimal" placeholder="Age (years)" value="{{ form.get('age', '') }}">
+
+    <div class="field-label center">Pick a face</div>
+    <div class="avatar-pick">
+      {% for a in avatars %}
+      <label title="{{ a|capitalize }}"><input type="radio" name="avatar" value="{{ a }}" {% if form.get('avatar', 'tuxedo') == a %}checked{% endif %}>{{ avatar(a, 44) }}</label>
+      {% endfor %}
+    </div>
+
+    <button class="link-btn center" type="button" id="health-toggle">+ Health dates (optional)</button>
+    <div id="health" class="hidden" style="display:flex;flex-direction:column;gap:6px">
+      <div class="two">
+        <label class="small">Last vaccination<input type="date" name="vaccination" value="{{ form.get('vaccination', '') }}"></label>
+        <label class="small">Last deworming<input type="date" name="deworming" value="{{ form.get('deworming', '') }}"></label>
+      </div>
+    </div>
+
+    <button class="btn btn-block" type="submit">Meet Boop 🐾</button>
+    <a class="small center" href="{{ url_for('chat') }}">{{ "Skip for now" if first else "Cancel" }}</a>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Show the two date boxes only when the user asks for them (keeps the screen clean)
+  document.getElementById("health-toggle").onclick = () =>
+    document.getElementById("health").classList.toggle("hidden");
+</script>
+{% endblock %}
