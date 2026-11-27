@@ -1,12 +1,13 @@
 // Find a vet. The flow:
 //   1. Leaflet draws the map, using free map pictures (tiles) from OpenStreetMap
 //   2. "Use my location" -> the browser asks permission -> our position (blue dot)
-//   3. Ask OpenStreetMap's search service (Overpass) for places tagged "veterinary" within 5 km
+//   3. Ask OpenStreetMap's search service (Overpass) for places tagged "veterinary" within 20 km
+//      (Dhaka has only a few vets on OpenStreetMap, so 5 km often found none)
 //   4. Put an orange pin for each clinic, and list the 3 nearest with Call / Go buttons
 // If location is refused, the map stays on Dhaka.
 
 const DHAKA = [23.8103, 90.4125];
-const RADIUS = 5000;                          // metres
+const RADIUS = 20000;                         // metres (20 km)
 const map = L.map("map").setView(DHAKA, 13);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
@@ -31,7 +32,7 @@ async function findVets(center) {
   list.innerHTML = '<div class="small empty-row">Boop is sniffing out vets nearby… 🐾</div>';
   const [lat, lon] = center;
   document.getElementById("gmaps").href = `https://www.google.com/maps/search/veterinary+clinic/@${lat},${lon},14z`;
-  const query = `[out:json][timeout:20];(node["amenity"="veterinary"](around:${RADIUS},${lat},${lon});way["amenity"="veterinary"](around:${RADIUS},${lat},${lon}););out center tags;`;
+  const query = `[out:json][timeout:25];(node["amenity"="veterinary"](around:${RADIUS},${lat},${lon});way["amenity"="veterinary"](around:${RADIUS},${lat},${lon}););out center tags;`;
   try {
     const data = await overpass(query);
     const vets = data.elements.map((e) => {
@@ -45,31 +46,38 @@ async function findVets(center) {
   }
 }
 
-// Overpass is a free public service and is sometimes busy, so try a second server if the first fails
-const SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
-const WAIT_MS = 12000; // give each server at most 12 seconds, so the page never spins forever
+// Overpass is a free public service and its servers are often busy or blocked on some networks.
+// So we ask ALL of them at the same time and use the first one that answers (Promise.any).
+const SERVERS = [
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+];
+const WAIT_MS = 20000; // stop waiting after 20 seconds, so the page never spins forever
 async function overpass(query) {
-  for (const url of SERVERS) {
-    // AbortController lets us cancel a request: the timer calls abort() if the server is too slow
-    const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(), WAIT_MS);
-    try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: "data=" + encodeURIComponent(query),
-        signal: stop.signal,
-      });
-      if (res.ok) return await res.json();
-    } catch (err) { /* too slow or no internet: try the next server */ }
-    finally { clearTimeout(timer); }
+  const stop = new AbortController();               // lets us cancel the slower requests
+  const timer = setTimeout(() => stop.abort(), WAIT_MS);
+  const tryServer = async (url) => {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "data=" + encodeURIComponent(query),
+      signal: stop.signal,
+    });
+    if (!res.ok) throw new Error(url + " said " + res.status);   // busy (502) or refused (406)
+    return res.json();
+  };
+  try {
+    return await Promise.any(SERVERS.map(tryServer));            // first good answer wins
+  } finally {
+    clearTimeout(timer);
+    stop.abort();                                                // cancel the others
   }
-  throw new Error("map search unavailable");
 }
 
 function showVets(vets) {
   pins.clearLayers();
-  document.getElementById("count").textContent = `${vets.length} vet${vets.length === 1 ? "" : "s"} within 5 km`;
+  document.getElementById("count").textContent = `${vets.length} vet${vets.length === 1 ? "" : "s"} within 20 km`;
   vets.forEach((v) => L.marker(v.pos, { icon: pin }).bindPopup(`<b>${escapeHtml(v.name)}</b><br>${v.dist.toFixed(1)} km`).addTo(pins));
   if (!vets.length) {
     list.innerHTML = '<div class="small empty-row">No clinics listed here yet. Try "Open in Google Maps" below.</div>';
