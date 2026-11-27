@@ -47,16 +47,22 @@ async function findVets(center) {
 
 // Overpass is a free public service and is sometimes busy, so try a second server if the first fails
 const SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+const WAIT_MS = 12000; // give each server at most 12 seconds, so the page never spins forever
 async function overpass(query) {
   for (const url of SERVERS) {
+    // AbortController lets us cancel a request: the timer calls abort() if the server is too slow
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), WAIT_MS);
     try {
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: "data=" + encodeURIComponent(query),
+        signal: stop.signal,
       });
       if (res.ok) return await res.json();
-    } catch (err) { /* try the next server */ }
+    } catch (err) { /* too slow or no internet: try the next server */ }
+    finally { clearTimeout(timer); }
   }
   throw new Error("map search unavailable");
 }
