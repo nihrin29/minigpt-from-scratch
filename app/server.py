@@ -501,10 +501,64 @@ def api_compare(name):
         return jsonify(compare.ask(name, question))
 
 
+# ---------- Settings: account, password, preferences, delete account ----------
+
 @app.route("/settings")
 @login_required
 def settings():
-    return app_page("soon.html", name="Settings", active="settings")
+    return app_page("settings.html", active="settings", msg=request.args.get("msg"), err=request.args.get("err"))
+
+
+@app.route("/settings/account", methods=["POST"])
+@login_required
+def settings_account():
+    name, email = request.form["name"].strip(), request.form["email"].strip().lower()
+    con = db.get_db()
+    if not name or "@" not in email:
+        return redirect(url_for("settings", err="Please enter your name and a valid email."))
+    if con.execute("SELECT 1 FROM users WHERE email = ? AND id != ?", (email, session["user_id"])).fetchone():
+        return redirect(url_for("settings", err="Another account already uses that email."))
+    con.execute("UPDATE users SET name = ?, email = ? WHERE id = ?", (name, email, session["user_id"]))
+    con.commit()
+    return redirect(url_for("settings", msg="Saved."))
+
+
+@app.route("/settings/password", methods=["POST"])
+@login_required
+def settings_password():
+    user = session_user()
+    if not check_password_hash(user["password_hash"], request.form["current"]):
+        return redirect(url_for("settings", err="Your current password is not right."))
+    if len(request.form["new"]) < 8:
+        return redirect(url_for("settings", err="The new password needs at least 8 characters."))
+    con = db.get_db()
+    con.execute("UPDATE users SET password_hash = ? WHERE id = ?", (generate_password_hash(request.form["new"]), user["id"]))
+    con.commit()
+    return redirect(url_for("settings", msg="Password changed."))
+
+
+@app.route("/api/prefs", methods=["POST"])
+@login_required
+def api_prefs():
+    """The two switches: read answers aloud, animations (saved per user)."""
+    data = request.get_json()
+    con = db.get_db()
+    for key in ("read_aloud", "animations"):
+        if key in data:
+            con.execute(f"UPDATE users SET {key} = ? WHERE id = ?", (1 if data[key] else 0, session["user_id"]))
+    con.commit()
+    return jsonify({"ok": True})
+
+
+@app.route("/settings/delete", methods=["POST"])
+@login_required
+def settings_delete():
+    """Deletes the account and (through ON DELETE CASCADE) all its pets, chats and notes."""
+    con = db.get_db()
+    con.execute("DELETE FROM users WHERE id = ?", (session["user_id"],))
+    con.commit()
+    session.clear()
+    return redirect(url_for("welcome"))
 
 
 def session_user():

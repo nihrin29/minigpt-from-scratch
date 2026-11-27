@@ -1,0 +1,52 @@
+{% extends "app_base.html" %}
+{% block title %}Settings · Boop{% endblock %}
+{% block page %}
+<div class="page settings">
+  <h1>Settings</h1>
+  {% if msg %}<div class="ok-msg">{{ msg }}</div>{% endif %}
+  {% if err %}<div class="flash">{{ err }}</div>{% endif %}
+
+  <section>
+    <h3>Account</h3>
+    <form class="set-form" method="post" action="{{ url_for('settings_account') }}">
+      <label class="small">Name<input name="name" value="{{ user['name'] }}" required></label>
+      <label class="small">Email<input name="email" type="email" value="{{ user['email'] }}" required></label>
+      <div><button class="btn" type="submit">Save</button></div>
+    </form>
+  </section>
+
+  <section>
+    <div class="sec-head"><h3>Password</h3><button class="link-btn" type="button" onclick="document.getElementById('pw').classList.toggle('hidden')">Change</button></div>
+    <form id="pw" class="set-form hidden" method="post" action="{{ url_for('settings_password') }}">
+      <input name="current" type="password" placeholder="Current password" autocomplete="current-password" required>
+      <input name="new" type="password" placeholder="New password (8+ characters)" autocomplete="new-password" required>
+      <div><button class="btn" type="submit">Change password</button></div>
+    </form>
+  </section>
+
+  <section>
+    <h3>Preferences</h3>
+    <label class="row switch-row"><span><b>Read answers aloud</b><br><span class="small">Boop reads every new answer out loud</span></span>
+      <input type="checkbox" class="switch" data-pref="read_aloud" {% if user['read_aloud'] %}checked{% endif %}></label>
+    <label class="row switch-row"><span><b>Animations</b><br><span class="small">Turn off for a still screen</span></span>
+      <input type="checkbox" class="switch" data-pref="animations" {% if user['animations'] %}checked{% endif %}></label>
+  </section>
+
+  <section class="row-end" style="border:none">
+    <a class="btn btn-ghost" href="{{ url_for('logout') }}">Log out</a>
+    <form method="post" action="{{ url_for('settings_delete') }}" onsubmit="return confirm('Delete your account, pets, chats and notes? This cannot be undone.')">
+      <button class="link-btn danger" type="submit">Delete account</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block page_scripts %}
+<script>
+  // Each switch saves straight away (no Save button needed)
+  document.querySelectorAll(".switch").forEach((s) => s.addEventListener("change", () => {
+    fetch("/api/prefs", { method: "POST", headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ [s.dataset.pref]: s.checked }) });
+    if (s.dataset.pref === "animations") document.body.classList.toggle("no-anim", !s.checked);
+  }));
+</script>
+{% endblock %}
