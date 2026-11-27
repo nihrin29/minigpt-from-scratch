@@ -106,9 +106,15 @@ class Boop:
         result["safety"] = safety.check(question, pet_kind)
         kind = safety.pet_kind_in(question, pet_kind)
 
-        # 2. Search + my GPT. The pet type is added to the SEARCH only, as a small hint.
-        search_query = question if has_any(question, sum(safety.KIND_WORDS.values(), [])) or not pet_kind \
-            else f"{question} {pet_kind}"
+        # 2. The model never saw "Brian" in training, so the pet's name becomes the pet type:
+        #    "Brian chewed a lily leaf" -> "my cat chewed a lily leaf" (the app remembers who Brian is, not the model)
+        model_q = question
+        if pet_name and pet_kind in ("cat", "dog", "rabbit"):
+            model_q = re.sub(rf"\b{re.escape(pet_name)}\b", f"my {pet_kind}", question, flags=re.IGNORECASE)
+            model_q = re.sub(r"\b(my|your) my\b", "my", model_q, flags=re.IGNORECASE)
+        # 3. Search + my GPT. The pet type is added to the SEARCH only, as a small hint.
+        search_query = model_q if has_any(model_q, sum(safety.KIND_WORDS.values(), [])) or not pet_kind \
+            else f"{model_q} {pet_kind}"
         with self.lock:
             self.load()
             # Off-topic check WITHOUT the pet hint: "Which phone should I buy?" + "cat" must not find cat facts
@@ -116,7 +122,7 @@ class Boop:
             if not raw or raw[0]["score"] < 0.15:
                 r = {"answer": NOT_FOUND, "sources": [], "used": None, "note": "nothing relevant found"}
             elif self.bot:
-                r = self.bot.ask(question, search_query=search_query, skip=skip)
+                r = self.bot.ask(model_q, search_query=search_query, skip=skip)
                 result.update(self.bot.last)
             else:
                 found = self.retriever.search(search_query, k=3 + skip)[skip:]

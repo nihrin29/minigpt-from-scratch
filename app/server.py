@@ -349,5 +349,10 @@ def message_json(m):
 
 
 if __name__ == "__main__":
+    # Warm up: build the search index and load the model in the background,
+    # so the first question doesn't have to wait. (WERKZEUG_RUN_MAIN = the real server, not the file watcher.)
+    if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        import threading
+        threading.Thread(target=lambda: boop.lock.acquire() and (boop.load(), boop.lock.release()), daemon=True).start()
     # use_reloader: the server restarts by itself when a .py file is saved (handy while building)
     app.run(debug=False, use_reloader=True, port=5000, threaded=True)
