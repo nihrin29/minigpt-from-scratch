@@ -451,7 +451,8 @@ def vet_report(pet_id):
 @app.route("/vets")
 @login_required
 def find_vet():
-    return app_page("soon.html", name="Find a vet", active="vet")
+    """The map page. The clinic search happens in the browser (vets.js), straight from OpenStreetMap."""
+    return app_page("vets.html", active="vet")
 
 
 @app.route("/developer")

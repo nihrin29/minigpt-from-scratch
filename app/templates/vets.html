@@ -1,0 +1,32 @@
+{% extends "app_base.html" %}
+{% block title %}Find a vet · Boop{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block page %}
+<div class="page">
+  <div class="page-head">
+    <h1>Find a vet</h1>
+    <button class="btn" id="locate" style="margin-left:auto">📍 Use my location</button>
+  </div>
+  <p class="small" id="status">Showing Dhaka. Tap "Use my location" to see vets near you.</p>
+  <div id="map" class="map" role="application" aria-label="Map of vet clinics"></div>
+  <div class="row-end" style="margin-top:8px">
+    <span class="small" id="count"></span>
+    <button class="link-btn" id="search-here">🔎 Search this area</button>
+  </div>
+
+  <section>
+    <div class="sec-head"><h3>Nearest vets</h3></div>
+    <div id="vet-list"><div class="small empty-row">Boop is sniffing out vets nearby… 🐾</div></div>
+  </section>
+
+  <div class="row-end" style="justify-content:flex-start;gap:10px;margin-top:14px">
+    <span class="small">Not finding one?</span>
+    <a class="btn btn-ghost" id="gmaps" href="https://www.google.com/maps/search/veterinary+clinic+near+me" target="_blank" rel="noopener">🗺️ Open in Google Maps</a>
+  </div>
+  <p class="small" style="margin-top:14px">Clinic data comes from OpenStreetMap, which anyone can edit, so some clinics may be missing or out of date. Please call ahead. In an emergency, go to the nearest vet straight away.</p>
+</div>
+{% endblock %}
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/vets.js') }}"></script>
+{% endblock %}

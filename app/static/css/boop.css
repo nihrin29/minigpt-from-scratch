@@ -368,3 +368,8 @@ body.report { background: #fff; }
 @media print { .no-print { display: none; } .report-page { padding: 0; } }
 
 @media (max-width: 800px) { .page { padding: 16px 14px 30px; } .tabs-pills { margin-left: 0; } }
+
+/* ---------- 10. Find a vet ---------- */
+.map { height: 340px; border-radius: var(--radius); border: 1px solid var(--line); margin-top: 10px; z-index: 0; }
+.vet-pin span { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--orange); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); font-size: 14px; }
+#vet-list .pill { flex: none; }
