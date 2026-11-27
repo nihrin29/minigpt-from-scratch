@@ -60,6 +60,11 @@ class PetAssistant:
         best = max(range(len(found)), key=lambda i: overlaps[i])
         if overlaps[best] < 0.8 or len(aw) < 3:   # not really copied from the sources -> use the best search result
             return {"answer": found[0]["text"], "sources": found, "used": found[0], "note": "safety net: showed top source"}
+        # Safety rule: if the search's clear winner is a line from our own checked fact sheet but the model copied
+        # a weaker sentence, show the fact sheet line instead (the model sometimes picks [2] or [3] by mistake).
+        top = found[0]
+        if best != 0 and "fact sheet" in top["source"] and top["score"] >= 1.2 * found[best]["score"]:
+            return {"answer": top["text"], "sources": found, "used": top, "note": "safety rule: trusted fact sheet line"}
         return {"answer": answer, "sources": found, "used": found[best], "note": "model answer"}
 
 
