@@ -1,0 +1,75 @@
+{% extends "app_base.html" %}
+{% block title %}Developer · Boop{% endblock %}
+{% block page %}
+<div class="page dev">
+  <h1>Developer</h1>
+  <div class="dev-tabs" role="tablist">
+    <button class="on" data-tab="inspect" role="tab">Inspect</button>
+    <button data-tab="compare" role="tab">Compare</button>
+    <button data-tab="stats" role="tab">Stats</button>
+  </div>
+
+  {# ===== Inspect: one question, every step ===== #}
+  <div class="tab-pane" id="tab-inspect">
+    <div class="step"><span class="n">1</span>Question</div>
+    <form class="ind q-form" id="inspect-form">
+      <input id="inspect-q" placeholder="Can cats eat grapes?" value="Can cats eat grapes?">
+      <button class="btn" type="submit">Run</button>
+    </form>
+    <div id="inspect-out" class="hidden">
+      <div class="step"><span class="n">2</span>Safety check <span class="sub">· checked list</span></div>
+      <div class="ind" id="i-safety"></div>
+      <div class="step"><span class="n">3</span>Search results <span class="sub">· TF-IDF over 7,056 passages, split into sentences</span></div>
+      <div class="ind" id="i-search"></div>
+      <div class="step"><span class="n">4</span>Prompt sent to the model <span class="sub" id="i-tokens" style="margin-left:auto"></span></div>
+      <div class="ind"><pre class="code" id="i-prompt"></pre><div class="tok-bar"><div id="i-bar"></div></div></div>
+      <div class="step"><span class="n">5</span>Model answer</div>
+      <div class="ind">
+        <div id="i-answer" class="i-answer"></div>
+        <div class="small" id="i-note"></div>
+        <div class="nums">
+          <div><span class="sub">Time</span><b id="i-time"></b></div>
+          <div><span class="sub">Speed</span><b id="i-speed"></b></div>
+          <div><span class="sub">Temperature</span><b>0 (greedy)</b></div>
+          <div><span class="sub">Model</span><b id="i-model" style="font-size:14px"></b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ===== Compare: the same question to 3 versions of my model ===== #}
+  <div class="tab-pane hidden" id="tab-compare">
+    <form class="q-form" id="compare-form">
+      <input id="compare-q" value="Can dogs eat grapes?" placeholder="Can dogs eat grapes?">
+      <button class="btn" type="submit">Compare</button>
+    </form>
+    <p class="small">Each model is loaded, asked and unloaded one at a time (they don't fit in memory together). Click ✓ or ✗ to mark each answer.</p>
+    <div class="cmp-grid">
+      {% for key, m in compare_models.items() %}
+      <div class="cmp {% if key == 'rag' %}best{% endif %}" data-model="{{ key }}">
+        <b class="{% if key == 'rag' %}o{% endif %}">{{ m.title }}</b>
+        <div class="sub">{{ m.sub }}</div>
+        <div class="cmp-answer small">Press Compare.</div>
+        <div class="marks"><button type="button" class="mk ok" aria-label="Mark correct">✓ Correct</button><button type="button" class="mk bad" aria-label="Mark wrong">✗ Wrong</button></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# ===== Stats: numbers for the report ===== #}
+  <div class="tab-pane hidden" id="tab-stats">
+    <div class="stat-grid">
+      <div class="stat"><span class="sub">Questions asked</span><b>{{ stats.questions }}</b></div>
+      <div class="stat"><span class="sub">Chats</span><b>{{ stats.chats }}</b></div>
+      <div class="stat"><span class="sub">Satisfied (👍 of 👍+👎)</span><b>{{ (stats.satisfied ~ '%') if stats.satisfied is not none else '—' }}</b><span class="sub">{{ stats.up }} 👍 · {{ stats.down }} 👎</span></div>
+      <div class="stat"><span class="sub">"I don't know" answers</span><b>{{ stats.dont_know }}</b></div>
+      <div class="stat"><span class="sub">Safety check fired</span><b>{{ stats.safety }}</b></div>
+      <div class="stat"><span class="sub">Emergency banners</span><b>{{ stats.emergency }}</b></div>
+      <div class="stat"><span class="sub">Answers written by my GPT</span><b>{{ stats.model_answers }}</b></div>
+      <div class="stat"><span class="sub">Safety net used</span><b>{{ stats.safety_net }}</b></div>
+    </div>
+    <p class="small" style="margin-top:12px">Counted from every chat saved in the database (all users).</p>
+  </div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/developer.js') }}"></script>{% endblock %}

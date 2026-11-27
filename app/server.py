@@ -19,6 +19,7 @@ from functools import wraps
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import compare
 import content
 import db
 
@@ -455,10 +456,49 @@ def find_vet():
     return app_page("vets.html", active="vet")
 
 
+# ---------- Developer page: Inspect, Compare, Stats ----------
+
 @app.route("/developer")
 @login_required
 def developer():
-    return app_page("soon.html", name="Developer", active="dev")
+    con = db.get_db()
+    one = lambda sql: con.execute(sql).fetchone()[0]          # noqa: E731  (run a COUNT query)
+    up, down = one("SELECT COUNT(*) FROM feedback WHERE value = 1"), one("SELECT COUNT(*) FROM feedback WHERE value = -1")
+    stats = {
+        "chats": one("SELECT COUNT(*) FROM chats"),
+        "questions": one("SELECT COUNT(*) FROM messages WHERE role = 'user'"),
+        "up": up, "down": down, "satisfied": round(100 * up / (up + down)) if up + down else None,
+        "dont_know": one("SELECT COUNT(*) FROM messages WHERE role = 'boop' AND mood = 'confused'"),
+        "safety": one("SELECT COUNT(*) FROM messages WHERE role = 'boop' AND safety IS NOT NULL"),
+        "emergency": one("SELECT COUNT(*) FROM messages WHERE role = 'boop' AND sources LIKE '%\"emergency\": true%'"),
+        "model_answers": one("SELECT COUNT(*) FROM messages WHERE role = 'boop' AND note = 'model answer'"),
+        "safety_net": one("SELECT COUNT(*) FROM messages WHERE role = 'boop' AND note LIKE 'safety%'"),
+    }
+    return app_page("developer.html", active="dev", stats=stats, compare_models=compare.MODELS)
+
+
+@app.route("/api/inspect", methods=["POST"])
+@login_required
+def api_inspect():
+    """Runs one question through every step and returns all the details (nothing is saved)."""
+    question = (request.get_json().get("question") or "").strip()[:500]
+    if not question:
+        return jsonify({"error": "Please type a question."}), 400
+    r = boop.answer(question, active_pet(user_pets()))
+    r["tok_per_s"] = round(r["new_tokens"] / r["seconds"], 1) if r.get("new_tokens") and r["seconds"] else None
+    return jsonify(r)
+
+
+@app.route("/api/compare/<name>", methods=["POST"])
+@login_required
+def api_compare(name):
+    """One model at a time (each is ~400 MB): load it, answer, unload. The page asks for the 3 models in turn."""
+    question = (request.get_json().get("question") or "").strip()[:500]
+    if name == "rag":
+        r = boop.answer(question, None)
+        return jsonify({"answer": r["text"], "note": r["note"], "seconds": r["seconds"]})
+    with boop.lock:                                    # don't share the GPU with a chat question
+        return jsonify(compare.ask(name, question))
 
 
 @app.route("/settings")
