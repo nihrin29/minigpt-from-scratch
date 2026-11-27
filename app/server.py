@@ -55,6 +55,16 @@ def login_required(view):
     return wrapped
 
 
+@app.template_filter("nice_date")
+def nice_date(value):
+    """'2026-09-02' -> '2 Sep 2026' (easier to read)."""
+    try:
+        d = date.fromisoformat(str(value)[:10])
+        return f"{d.day} {d.strftime('%b %Y')}"
+    except ValueError:
+        return value
+
+
 @app.context_processor
 def current_user():
     """Makes 'user' (the logged-in user, or None) available in every page template."""
@@ -308,11 +318,134 @@ def api_save_note():
     return jsonify({"ok": True, "pet": pet["name"]})
 
 
-# Pages that are built next (placeholders for now)
+# ---------- My pets: profile, health timeline, notes, vet report ----------
+
+UPLOADS = os.path.join(HERE, "static", "uploads")
+
+
+def own_pet(pet_id):
+    """A pet, but only if it belongs to the logged-in user (so nobody can edit someone else's pet)."""
+    return db.get_db().execute("SELECT * FROM pets WHERE id = ? AND user_id = ?", (pet_id, session["user_id"])).fetchone()
+
+
+def pet_details(pet):
+    """Everything the My pets page and the vet report show for one pet."""
+    con = db.get_db()
+    health = []
+    for r in con.execute("SELECT * FROM health WHERE pet_id = ? ORDER BY last_date DESC", (pet["id"],)):
+        health.append({**dict(r), **content.health_status(r)})
+    health.sort(key=lambda h: h["days"] if h["days"] is not None else 10**6)   # soonest due first
+    notes = con.execute("SELECT * FROM notes WHERE pet_id = ? ORDER BY id DESC", (pet["id"],)).fetchall()
+    return {"health": health, "notes": notes, "human": content.human_years(pet["kind"], pet["age_years"])}
+
+
 @app.route("/pets")
 @login_required
 def my_pets():
-    return app_page("soon.html", name="My pets", active="pets")
+    pets = user_pets()
+    shown = next((p for p in pets if str(p["id"]) == request.args.get("pet")), None) or active_pet(pets)
+    return app_page("pets.html", active="pets", shown=shown, avatars=AVATARS, health_types=HEALTH_TYPES,
+                    today=date.today().isoformat(), **(pet_details(shown) if shown else {}))
+
+
+@app.route("/pets/<int:pet_id>/edit", methods=["POST"])
+@login_required
+def edit_pet(pet_id):
+    pet = own_pet(pet_id)
+    f = request.form
+    if pet and f.get("name", "").strip():
+        try:
+            age = float(f["age"]) if f.get("age", "").strip() else None
+        except ValueError:
+            age = pet["age_years"]
+        con = db.get_db()
+        con.execute("UPDATE pets SET name = ?, kind = ?, age_years = ?, avatar = ?, notes = ? WHERE id = ?",
+                    (f["name"].strip(), f.get("kind", pet["kind"]), age, f.get("avatar", pet["avatar"]),
+                     f.get("notes", "").strip()[:300], pet_id))
+        con.commit()
+    return redirect(url_for("my_pets", pet=pet_id))
+
+
+@app.route("/pets/<int:pet_id>/photo", methods=["POST"])
+@login_required
+def pet_photo(pet_id):
+    """Saves an uploaded photo with a random name (never the user's file name) in static/uploads."""
+    pet = own_pet(pet_id)
+    file = request.files.get("photo")
+    ext = os.path.splitext(file.filename)[1].lower() if file else ""
+    if pet and file and ext in (".jpg", ".jpeg", ".png", ".webp", ".gif"):
+        os.makedirs(UPLOADS, exist_ok=True)
+        name = secrets.token_hex(8) + ext
+        file.save(os.path.join(UPLOADS, name))
+        con = db.get_db()
+        con.execute("UPDATE pets SET photo = ? WHERE id = ?", (name, pet_id))
+        con.commit()
+    return redirect(url_for("my_pets", pet=pet_id))
+
+
+@app.route("/pets/<int:pet_id>/delete", methods=["POST"])
+@login_required
+def delete_pet(pet_id):
+    if own_pet(pet_id):
+        con = db.get_db()
+        con.execute("DELETE FROM pets WHERE id = ?", (pet_id,))
+        con.commit()
+        session.pop("pet_id", None)
+    return redirect(url_for("my_pets"))
+
+
+@app.route("/pets/<int:pet_id>/health", methods=["POST"])
+@login_required
+def add_health(pet_id):
+    """+ Add record: one of the fixed types (with its usual repeat time) or Other (own name, no repeat)."""
+    f = request.form
+    if own_pet(pet_id) and f.get("last_date"):
+        kind = f.get("kind", "Other")
+        if kind not in HEALTH_TYPES:
+            kind = "Other"
+        name = (f.get("other_name", "").strip()[:40] or "Other") if kind == "Other" else kind
+        con = db.get_db()
+        con.execute("INSERT INTO health (pet_id, kind, last_date, repeat_months) VALUES (?, ?, ?, ?)",
+                    (pet_id, name, f["last_date"], HEALTH_TYPES[kind]))
+        con.commit()
+    return redirect(url_for("my_pets", pet=pet_id))
+
+
+@app.route("/health/<int:record_id>/delete", methods=["POST"])
+@login_required
+def delete_health(record_id):
+    con = db.get_db()
+    row = con.execute("SELECT h.pet_id FROM health h JOIN pets p ON p.id = h.pet_id WHERE h.id = ? AND p.user_id = ?",
+                      (record_id, session["user_id"])).fetchone()
+    if row:
+        con.execute("DELETE FROM health WHERE id = ?", (record_id,))
+        con.commit()
+    return redirect(url_for("my_pets", pet=row["pet_id"] if row else None))
+
+
+@app.route("/notes/<int:note_id>/delete", methods=["POST"])
+@login_required
+def delete_note(note_id):
+    con = db.get_db()
+    row = con.execute("SELECT n.pet_id FROM notes n JOIN pets p ON p.id = n.pet_id WHERE n.id = ? AND p.user_id = ?",
+                      (note_id, session["user_id"])).fetchone()
+    if row:
+        con.execute("DELETE FROM notes WHERE id = ?", (note_id,))
+        con.commit()
+    return redirect(url_for("my_pets", pet=row["pet_id"] if row else None))
+
+
+@app.route("/pets/<int:pet_id>/report")
+@login_required
+def vet_report(pet_id):
+    """A clean one-page summary for the vet. The browser's Print -> Save as PDF makes the PDF."""
+    pet = own_pet(pet_id)
+    if not pet:
+        return redirect(url_for("my_pets"))
+    return render_template("report.html", shown=pet, owner=session_user(), today=date.today(), **pet_details(pet))
+
+
+# Pages that are built next (placeholders for now)
 
 
 @app.route("/vets")

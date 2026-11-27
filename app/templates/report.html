@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "macros.html" import logo %}
+{% block title %}{{ shown['name'] }} · vet report{% endblock %}
+{% block body_class %}report{% endblock %}
+{% block body %}
+<div class="report-page">
+  <div class="no-print row-end" style="justify-content:flex-end"><button class="btn" onclick="window.print()">Save as PDF / Print</button></div>
+  <header class="report-head">{{ logo(28) }}<span class="small">Pet health summary · {{ today.strftime('%d %b %Y') }}</span></header>
+
+  <h1>{{ shown['name'] }}</h1>
+  <table class="facts">
+    <tr><th>Type</th><td>{{ shown['kind']|capitalize }}</td></tr>
+    <tr><th>Age</th><td>{% if shown['age_years'] is not none %}{{ '%g'|format(shown['age_years']) }} years{% if human %} (about {{ human }} in human years){% endif %}{% else %}Not given{% endif %}</td></tr>
+    <tr><th>Owner</th><td>{{ owner['name'] }} ({{ owner['email'] }})</td></tr>
+    {% if shown['notes'] %}<tr><th>Notes</th><td>{{ shown['notes'] }}</td></tr>{% endif %}
+  </table>
+
+  <h2>Health timeline</h2>
+  <table class="list">
+    <tr><th>Record</th><th>Last done</th><th>Next due</th></tr>
+    {% for h in health %}<tr><td>{{ h['kind'] }}</td><td>{{ h['last_date']|nice_date }}</td><td>{{ h['next_due']|nice_date if h['next_due'] else '—' }}</td></tr>
+    {% else %}<tr><td colspan="3">No records.</td></tr>{% endfor %}
+  </table>
+
+  <h2>Saved notes</h2>
+  <ul>{% for n in notes %}<li>{{ n['text'] }} <span class="small">({{ n['created_at']|nice_date }})</span></li>{% else %}<li>No notes.</li>{% endfor %}</ul>
+
+  <p class="small">Made with Boop, a student project. The notes come from an AI assistant that can make mistakes; please check them with your vet.</p>
+</div>
+{% endblock %}

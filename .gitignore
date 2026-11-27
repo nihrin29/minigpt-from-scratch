@@ -7,3 +7,4 @@ notes/
 # Boop app: local database and login key
 app/boop.db
 app/secret.key
+app/static/uploads/

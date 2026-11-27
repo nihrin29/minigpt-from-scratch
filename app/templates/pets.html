@@ -1,0 +1,101 @@
+{% extends "app_base.html" %}
+{% from "macros.html" import avatar %}
+{% block title %}My pets · Boop{% endblock %}
+{% block page %}
+<div class="page">
+  <div class="page-head">
+    <h1>My pets</h1>
+    <div class="tabs-pills">
+      {% for p in pets %}<a class="tp {% if shown and p['id'] == shown['id'] %}on{% endif %}" href="{{ url_for('my_pets', pet=p['id']) }}">{{ p['name'] }}</a>{% endfor %}
+      <a class="tp add" href="{{ url_for('add_pet') }}">+ Add</a>
+    </div>
+  </div>
+
+  {% if not shown %}
+  <div class="card center"><p>No pets yet.</p><a class="btn" href="{{ url_for('add_pet') }}">+ Add your pet</a></div>
+  {% else %}
+
+  {# ----- Profile ----- #}
+  <section class="profile">
+    <label class="photo" title="Change photo">
+      {% if shown['photo'] %}<img src="{{ url_for('static', filename='uploads/' ~ shown['photo']) }}" alt="{{ shown['name'] }}">
+      {% else %}{{ avatar(shown['avatar'], 64) }}{% endif %}
+      <span class="photo-edit">📷</span>
+      <form method="post" action="{{ url_for('pet_photo', pet_id=shown['id']) }}" enctype="multipart/form-data" class="hidden">
+        <input type="file" name="photo" accept="image/*" onchange="this.form.submit()">
+      </form>
+    </label>
+    <div class="who-info">
+      <h2>{{ shown['name'] }}</h2>
+      <div class="small">{{ shown['kind']|capitalize }}{% if shown['age_years'] is not none %} · {{ '%g'|format(shown['age_years']) }} years{% endif %}{% if human %} (about {{ human }} in human years){% endif %}</div>
+      {% if shown['notes'] %}<div class="small">{{ shown['notes'] }}</div>{% endif %}
+    </div>
+    <button class="link-btn" type="button" onclick="document.getElementById('edit').classList.toggle('hidden')">✏️ Edit</button>
+  </section>
+
+  <form id="edit" class="card hidden edit-form" method="post" action="{{ url_for('edit_pet', pet_id=shown['id']) }}">
+    <div class="two">
+      <input name="name" value="{{ shown['name'] }}" placeholder="Name" required>
+      <input name="age" value="{{ '%g'|format(shown['age_years']) if shown['age_years'] is not none }}" placeholder="Age (years)" inputmode="decimal">
+    </div>
+    <div class="chips" style="justify-content:flex-start">
+      {% for k in ["cat", "dog", "rabbit", "other"] %}
+      <label class="chip-radio"><input type="radio" name="kind" value="{{ k }}" {% if shown['kind'] == k %}checked{% endif %}><span>{{ k|capitalize }}</span></label>
+      {% endfor %}
+    </div>
+    <div class="avatar-pick" style="justify-content:flex-start">
+      {% for a in avatars %}<label title="{{ a|capitalize }}"><input type="radio" name="avatar" value="{{ a }}" {% if shown['avatar'] == a %}checked{% endif %}>{{ avatar(a, 40) }}</label>{% endfor %}
+    </div>
+    <input name="notes" value="{{ shown['notes'] }}" placeholder="Anything Boop should know? (e.g. sensitive stomach, indoor cat)">
+    <div class="row-end">
+      <button class="link-btn danger" type="submit" form="delete-pet">Delete {{ shown['name'] }}</button>
+      <button class="btn" type="submit">Save</button>
+    </div>
+  </form>
+  <form id="delete-pet" method="post" action="{{ url_for('delete_pet', pet_id=shown['id']) }}" onsubmit="return confirm('Delete {{ shown['name'] }} and all their records? This cannot be undone.')"></form>
+
+  {# ----- Health timeline ----- #}
+  <section>
+    <div class="sec-head"><h3>Health timeline</h3><button class="link-btn" type="button" onclick="document.getElementById('add-rec').classList.toggle('hidden')">+ Add record</button></div>
+    <form id="add-rec" class="card hidden add-rec" method="post" action="{{ url_for('add_health', pet_id=shown['id']) }}">
+      <select name="kind" id="rec-kind">
+        {% for k, months in health_types.items() %}<option value="{{ k }}">{{ k }}{% if months %} (every {{ months }} month{{ 's' if months != 1 }}){% endif %}</option>{% endfor %}
+      </select>
+      <input name="other_name" id="rec-other" class="hidden" placeholder="What was it? (e.g. Dental cleaning)">
+      <label class="small">Date<input type="date" name="last_date" max="{{ today }}" required></label>
+      <button class="btn" type="submit">Add</button>
+    </form>
+    {% for h in health %}
+    <div class="row">
+      <div><b>{{ h['kind'] }}</b><div class="small">Last: {{ h['last_date']|nice_date }}</div></div>
+      <span class="due {{ h['colour'] }}">{{ h['label'] }}</span>
+      <form method="post" action="{{ url_for('delete_health', record_id=h['id']) }}"><button class="icon-btn" title="Delete record" aria-label="Delete record">✕</button></form>
+    </div>
+    {% else %}
+    <div class="small empty-row">No records yet. Add the last vaccination or deworming to see when the next one is due.</div>
+    {% endfor %}
+  </section>
+
+  {# ----- Notes pinned from the chat ----- #}
+  <section>
+    <div class="sec-head"><h3>{{ shown['name'] }}'s notes</h3><a class="link-btn" href="{{ url_for('vet_report', pet_id=shown['id']) }}" target="_blank">📄 Vet report</a></div>
+    {% for n in notes %}
+    <div class="row">
+      <span>📌</span><div style="flex:1">{{ n['text'] }}<div class="small">From chat · {{ n['created_at']|nice_date }}</div></div>
+      <form method="post" action="{{ url_for('delete_note', note_id=n['id']) }}"><button class="icon-btn" title="Delete note" aria-label="Delete note">✕</button></form>
+    </div>
+    {% else %}
+    <div class="small empty-row">Save answers from the chat with 📌 to keep them here.</div>
+    {% endfor %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block page_scripts %}
+<script>
+  // "Other" health record: ask for its name
+  const kindSel = document.getElementById("rec-kind");
+  kindSel?.addEventListener("change", () =>
+    document.getElementById("rec-other").classList.toggle("hidden", kindSel.value !== "Other"));
+</script>
+{% endblock %}
