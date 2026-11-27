@@ -48,6 +48,27 @@ FOLLOW_UPS = {   # topic word -> follow-up questions (shown as chips under the a
 }
 
 
+OFF_TOPIC = "I'm Boop, a pet care assistant, so I can only help with questions about pets. 🐾"
+
+# Word beginnings that show a question is about pets or their care ("vaccin" matches vaccine, vaccination...)
+PET_TOPIC = ("pet", "cat", "kitten", "kitty", "dog", "pupp", "pup", "rabbit", "bunn", "bird", "parrot", "hamster",
+             "guinea", "fish", "turtle", "tortoise", "horse", "cow", "goat", "animal", "vet", "paw", "fur", "tail",
+             "whisker", "litter", "leash", "collar", "harness", "kennel", "cage", "crate", "flea", "tick", "worm",
+             "deworm", "parasite", "vaccin", "rabies", "neuter", "spay", "steril", "groom", "brush", "nail", "claw",
+             "bark", "meow", "purr", "hiss", "growl", "scratch", "bite", "biting", "chew", "lick", "food", "feed",
+             "eat", "ate", "drink", "treat", "kibble", "toy", "play", "walk", "train", "house train", "potty",
+             "vomit", "throw", "diarr", "poop", "stool", "pee", "urin", "sick", "ill", "fever", "limp", "itch",
+             "skin", "ear", "eye", "teeth", "tooth", "gum", "weight", "fat", "thin", "sleep", "breath", "cough",
+             "sneez", "pregnan", "birth", "litter", "stray", "adopt", "breed", "groom", "bath", "shed", "hair",
+             "toxic", "poison", "safe", "medicine", "medic", "pill", "dose", "injur", "wound", "blood", "bleed",
+             "seizure", "hairball", "catnip", "hay", "carrot", "lily", "lilies", "plant", "flower")
+
+
+def on_topic(text):
+    words = re.findall(r"[a-z]+", text.lower())
+    return any(w.startswith(p) for w in words for p in PET_TOPIC)
+
+
 def has_any(text, words):
     t = " " + re.sub(r"[^a-z' ]", " ", text.lower()) + " "
     t = re.sub(r"\s+", " ", t)
@@ -112,6 +133,12 @@ class Boop:
         if pet_name and pet_kind in ("cat", "dog", "rabbit"):
             model_q = re.sub(rf"\b{re.escape(pet_name)}\b", f"my {pet_kind}", question, flags=re.IGNORECASE)
             model_q = re.sub(r"\b(my|your) my\b", "my", model_q, flags=re.IGNORECASE)
+        # Topic guardrail: Boop only answers pet questions. "Which phone should I buy?" has no pet word,
+        # no pet name and no food from the checked list -> polite "pets only" reply, the model is not asked.
+        if not result["safety"] and not on_topic(model_q):
+            result.update(text=OFF_TOPIC, mood="confused", note="off topic (no pet words)", seconds=0.0)
+            return result
+
         # 3. Search + my GPT. The pet type is added to the SEARCH only, as a small hint.
         search_query = model_q if has_any(model_q, sum(safety.KIND_WORDS.values(), [])) or not pet_kind \
             else f"{model_q} {pet_kind}"
