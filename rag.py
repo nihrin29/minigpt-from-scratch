@@ -17,7 +17,7 @@ from collections import Counter, defaultdict
 STOP = set("a an the and or of to in on for is are was were be been it its this that these those with as at by "
            "from my your our their his her i you we they he she do does did can could should would will how what "
            "why when which who whom if not no so but about into than then there here have has had just also very "
-           "me him them us any some much many more most keep keeps get gets make okay ok know knowing".split())
+           "me him them us any some much many more most keep keeps get gets make okay ok know knowing come comes coming out".split())
 
 
 def stem(w):
@@ -38,6 +38,9 @@ def stem(w):
 SAME = {"bitten": "bite", "bit": "bite", "diarrhoea": "diarrhea", "faeces": "feces", "fed": "feed", "feeding": "feed", "meal": "feed", "meals": "feed",
          "pee": "urine", "pees": "urine", "peeing": "urine", "urinate": "urine", "urinating": "urine", "urination": "urine",
          "losing": "loss", "lose": "loss", "lost": "loss", "throwing": "vomit", "puke": "vomit", "puking": "vomit",
+         "vaccinated": "vaccine", "vaccinate": "vaccine", "vaccination": "vaccine", "vaccines": "vaccine",
+         "neutered": "neuter", "neutering": "neuter", "spay": "neuter", "spayed": "neuter", "spaying": "neuter",
+         "salty": "salt", "salted": "salt", "ate": "eat", "eaten": "eat", "eats": "eat", "poop": "feces", "stool": "feces",
          "tummy": "belly", "stomach": "belly", "abdomen": "belly",
          "colour": "color", "behaviour": "behavior", "anaemia": "anemia", "oesophagus": "esophagus"}
 
@@ -72,7 +75,7 @@ class Retriever:
             for i, pv in self.index[w]:
                 scores[i] += (qv / norm) * pv
         if prefer_articles:   # trust checked sources more: fact sheet > WHO/FDA/EPA > Wikipedia > forum
-            weights = {"fact sheet": 1.5, "WHO": 1.3, "FDA": 1.3, "EPA": 1.3, "Wikipedia": 1.0,
+            weights = {"fact sheet": 1.8, "WHO": 1.3, "FDA": 1.3, "EPA": 1.3, "Wikipedia": 1.0,
                        "Big Red Bark": 0.8, "Stack Exchange": 0.75}
             for i in scores:
                 src = self.passages[i]["source"]
@@ -84,6 +87,11 @@ class Retriever:
                 t = self.passages[i]["text"]
                 if (asks_cat and DOG.search(t) and not CAT.search(t)) or (asks_dog and CAT.search(t) and not DOG.search(t)):
                     scores[i] *= 0.5
+        # sentences that contain MORE of the question's words are better: score x (0.5 + 0.5 x share of words found)
+        qwords = set(qvec)
+        for i in scores:
+            have = qwords & set(words(self.passages[i].get("match", self.passages[i]["text"])))
+            scores[i] *= 0.5 + 0.5 * len(have) / max(1, len(qwords))
         for i in scores:      # very short sentences get unfairly high cosine scores, so lower them a bit
             if len(self.passages[i]["text"].split()) < 8:
                 scores[i] *= 0.75
@@ -98,12 +106,14 @@ def split_sentences(text):
 
 
 FILLER = re.compile(r"(?i)\b(i understand|let me|based on your|great question|i'd be happy|i would be happy|hello|hi there|"
-                    r"i'm sorry|i am sorry|your previous|feel free|i hope this|i need to be honest|good question|thank you)\b")
+                    r"i'm sorry|i am sorry|your previous|feel free|i hope this|i need to be honest|good question|thank you|thanks for|reaching out|it looks like|on your mind|great that you|be worrying|worrying for|i can provide|happy to provide|helpful information|several reasons|i can help|many different reasons|many possible causes|some information)\b")
 
 
 def useful(s):
     """Drop chat filler and questions from Q&A answers; keep sentences that state a fact or advice."""
-    return not s.rstrip().endswith("?") and not FILLER.search(s)
+    emoji = re.search("[🌀-🫿☀-➿]", s)   # chat headings with emoji
+    list_header = re.search(r"(:|\d+\.)\s*$", s.rstrip()) or re.search(r"(?i)here.?s what|here is what|include:", s)
+    return not s.rstrip().endswith("?") and not FILLER.search(s) and not emoji and not list_header
 
 
 DOG = re.compile(r"(?i)\b(dogs?|pupp(y|ies)|canines?)\b")
