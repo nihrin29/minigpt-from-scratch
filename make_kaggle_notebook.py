@@ -188,7 +188,7 @@ RAG_TESTS = ["Can my dog eat grapes?", "Are lilies okay to have in a home with c
              "My puppy has had diarrhea since yesterday", "Can I wash my dog with my own shampoo?",
              "Which phone should I buy?"]
 rag_cells = [
-    md("# MiniGPT: RAG fine-tune v3 (read 3 sentences, copy the one that answers)\n"
+    md("# MiniGPT: RAG fine-tune v4 (read 3 sentences, copy the one that answers)\n"
        "RAFT-style: each example has 1 correct sentence + 2 distractors (or none → \"not found\"), and the answer "
        "is always copied from the context. Loss on answers only.\n\n"
        "**Data:** pet questions from templates (17 topics) answered from our checked sources, SQuAD, BoolQ, "

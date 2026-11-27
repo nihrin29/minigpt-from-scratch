@@ -130,7 +130,7 @@ TOPICS = [
      "How do I make friends with a stray dog?"]),
     ("injured stray distance rescue group towel blanket", "njured", ["I found an injured stray dog. What should I do?",
      "How can I help a hurt street cat?", "How do I move an injured stray?"]),
-    ("feeding strays clean water plain food rice", "eeding strays", ["What can I feed stray dogs?", "What food is good for street cats?",
+    ("feeding strays clean water plain food rice", "eeding stray", ["What can I feed stray dogs?", "What food is good for street cats?",
      "Is it okay to feed strays rice?"]),
     ("trap neuter return reduces stray population", "rap", ["What is TNR?", "How can we reduce the number of stray dogs?",
      "What is trap-neuter-return?"]),
@@ -145,6 +145,30 @@ TOPICS = [
     ("healthy dogs cats eat grass", "rass", ["Why does my {a} eat grass?", "Is it normal for my {a} to eat grass?"]),
     ("cats injured falls balconies", "fall", ["Do cats always land on their feet?", "Can my cat get hurt falling from a balcony?"]),
     ("indoor cats vaccines deworming exposed", "ndoor", ["Does an indoor cat need vaccines?", "Do indoor cats need deworming?"]),
+    # v4: common problems owners ask about (each has its own fact sheet line)
+    ("blood urine cystitis bladder stones", "urinary tract problem", ["There is blood in my {a}'s urine.",
+        "Blood is coming out with my {a}'s pee. What should I do?", "My {a} is peeing small amounts very often."]),
+    ("male cat litter box nothing comes out blocked urethra", "blocked urethra", ["My male cat keeps going to the litter box but nothing comes out.",
+        "My male cat is straining to pee.", "My cat can't pee. Is it serious?"]),
+    ("drinks lot water pees lot kidney diabetes", "kidney disease or diabetes", ["My {a} drinks a lot of water and pees a lot.",
+        "Why is my {a} so thirsty all the time?"]),
+    ("swollen belly tries vomit bloat", "bloat", ["My dog's belly is swollen and he is trying to vomit.",
+        "My dog is retching but nothing comes up.", "My dog's stomach looks big and hard."]),
+    ("bad breath red gums dental", "dental", ["My {a} has bad breath.", "My {a}'s gums are red and bleeding.",
+        "How do I take care of my {a}'s teeth?"]),
+    ("itching scratching hair loss fleas mites allergies", "hair loss", ["My {a} keeps scratching and losing hair.",
+        "Why is my {a} so itchy?", "My {a} has bald patches."]),
+    ("cat not eating more than a day", "not eating for more than", ["My cat is not eating.", "My cat hasn't eaten since yesterday."]),
+    ("dog refuses food day vomits weak", "refuses food", ["My dog is not eating his food.", "My dog has not eaten for two days."]),
+    ("treat fleas vet approved product species age", "To treat fleas", ["My {a} has fleas. What should I do?",
+        "How do I get rid of fleas on my kitten?"]),
+    ("remove tick tweezers pull straight", "remove a tick", ["How do I remove a tick from my {a}?", "My {a} has ticks."]),
+    ("worms poop vomit deworming medicine", "worms in your dog", ["I saw worms in my {a}'s poop.", "My {a} has worms."]),
+    ("cats dog food main food taurine", "dog food as their main", ["Can my cat eat dog food?", "Is it okay to feed my cat dog food?"]),
+    ("dog panting heavily hot day overheating", "panting heavily", ["My dog is panting heavily on a hot day.", "My dog is panting a lot in the heat."]),
+    ("neuter cat dog most vets recommend months", "most vets recommend", ["Should I neuter my {a}?", "When should I spay my {a}?"]),
+    ("dog bit cat scratched son daughter child wash", "your son", ["A dog bit my son. What should I do?",
+        "My cat scratched my daughter and it bled."]),
 ]
 ANIMALS = {"dog": ["dog", "puppy"], "cat": ["cat", "kitten"]}
 
@@ -165,7 +189,14 @@ def make_example(question, oracle, distractors, rng, no_oracle=False):
     else:
         ctx = [oracle] + distractors[:2]
         answer = oracle
-    rng.shuffle(ctx)
+    # v4: in real use the search usually puts the right sentence first, so put it at [1] in 60% of examples
+    # (the rest shuffled, so the model still learns to look at [2] and [3] when the best one is there)
+    if no_oracle or rng.random() >= 0.6:
+        rng.shuffle(ctx)
+    else:
+        rest = ctx[1:]
+        rng.shuffle(rest)
+        ctx = [oracle] + rest
     return f"Context: {numbered(ctx)}\nQuestion: {question}\nAnswer: {answer}"
 
 
