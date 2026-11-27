@@ -48,6 +48,49 @@ python train.py --data data/shakespeare --out out/shakespeare --max_iters 3000
 python sample.py out/general/ckpt.pt "The heart is an organ that"
 ```
 
+## Boop: the pet-care app
+
+Boop is the web app on top of the model: a friendly pet-care chatbot that answers from trusted sources.
+
+```
+pip install flask
+python app/server.py          # then open http://localhost:5000
+```
+
+It uses the RAG model `out/rag/ckpt.pt` (through `PetAssistant` in `rag_chat.py`). Without that file it
+still runs and shows the best search result instead of a model answer.
+
+**How the parts connect**
+
+```
+Browser (HTML / CSS / JavaScript)
+   │  pages + fetch() calls
+   ▼
+app/server.py (Flask routes) ──► app/db.py (SQLite: users, pets, health, chats, messages, notes, feedback)
+   │
+   ▼
+app/assistant.py (Boop's brain)
+   ├─ small talk (hi / thanks / bye) → friendly reply + mood
+   ├─ app/safety.py  → checked list of foods, plants, medicines → verified Toxic / Careful / Safe badge
+   ├─ rag_chat.py    → rag.py search finds 3 sentences → my GPT copies the right one (temperature 0)
+   └─ simple rules   → Boop's mood, emergency banner, follow-up questions
+```
+
+| File | What it does |
+|---|---|
+| `app/server.py` | All pages and API routes: accounts, chat, pets, vets, developer, settings |
+| `app/assistant.py` | One question → one answer (safety check, search + model, mood, follow-ups) |
+| `app/safety.py` | Hand-checked list of ~55 foods, plants and medicines (the guardrail) |
+| `app/content.py` | Greetings, tips, starter questions, human years, health due dates |
+| `app/compare.py` | Developer page: asks the base / pet fine-tune / RAG models one at a time |
+| `app/db.py` | SQLite tables |
+| `app/templates/` | The HTML pages (`macros.html` draws Boop and the pet avatars) |
+| `app/static/` | `css/boop.css` (all styles), `js/` (chat, map, developer), Leaflet and the Nunito font |
+
+**Screens:** welcome · sign up + add your pet · log in · chat (sources panel, safety badge, moods, read aloud,
+voice input, save to notes) · My pets (health timeline, notes, vet report) · Find a vet (map) ·
+Developer (Inspect, Compare, Stats) · Settings.
+
 ## Next steps
 
 - Fine-tune on pet-health questions and answers
