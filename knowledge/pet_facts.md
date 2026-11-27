@@ -40,7 +40,8 @@ If a pet reacts badly to a flea product, wash it off with mild soap and plenty o
 
 ## Nutrition
 Feed a complete and balanced pet food made for the animal's species and life stage (puppy, kitten, adult or senior).
-Cats are obligate carnivores and need nutrients from meat, such as taurine. Cats should not be fed only dog food.
+Cats are obligate carnivores and need nutrients from meat, such as taurine.
+Cats should not eat dog food as their main food, because dog food lacks taurine and other nutrients cats need. A small bite now and then is not harmful.
 Kittens usually need small meals three to four times a day. Adult cats and dogs are usually fed once or twice a day.
 Always provide fresh, clean water.
 Overfeeding and too many treats lead to obesity, which causes joint problems, diabetes and a shorter life.
@@ -48,6 +49,9 @@ Overfeeding and too many treats lead to obesity, which causes joint problems, di
 ## Deworming and parasites
 Puppies and kittens are often born with or quickly get roundworms, so they are usually dewormed every two weeks when young, then regularly as adults. Ask a vet for the right schedule and medicine.
 Some pet worms, such as roundworms and hookworms, can infect people, especially children. Wash hands after touching pets and clean up faeces quickly.
+If you see worms in your dog or cat's poop or vomit, the pet needs deworming medicine from a vet. Ask the vet which wormer and dose to use.
+To treat fleas, use a vet-approved flea product made for the pet's species, age and weight. Kittens and puppies need special products that are safe for their age. Wash the bedding too.
+To remove a tick, grip it close to the skin with fine tweezers and pull it straight out slowly. Do not squeeze or burn it. Clean the spot and watch for illness.
 Fleas and ticks spread diseases. Check pets regularly, especially after they have been outdoors.
 
 ## Vaccination and rabies (important in Bangladesh)
@@ -60,11 +64,12 @@ Puppies are usually vaccinated against parvovirus and distemper starting at arou
 Dogs and cats can get heatstroke. Signs include heavy panting, drooling, weakness and collapse. Move the pet to shade, give small amounts of water, cool it with cool (not ice-cold) water and go to a vet.
 Never leave a pet in a parked car, even for a few minutes.
 Walk dogs in the cooler morning or evening during hot weather, and give outdoor animals shade and water.
+A dog panting heavily on a hot day may be overheating. Move it to shade, give water and watch for heatstroke signs such as drooling, weakness or collapse.
 
 ## Strays
 Approach a stray dog or cat slowly and calmly. Avoid sudden movements, staring and reaching over its head. Do not corner it.
 To help an injured stray, keep a safe distance, contact a local animal rescue group or vet, and if you must move it, wrap it gently in a towel or blanket.
-Feeding strays: give clean water and plain food, such as rice with plain cooked meat or eggs, without bones, onions or spices.
+Feeding stray dogs and cats: give clean water and plain food, such as rice with plain cooked meat or eggs, without bones, onions or spices.
 Trap-neuter-return (TNR) programs neuter community cats and dogs and return them, which reduces the stray population over time.
 Vaccinating stray dogs against rabies protects both the animals and people.
 
@@ -77,7 +82,7 @@ Puppies and kittens with vomiting or diarrhoea can become dehydrated very fast a
 Blood in a cat's or dog's urine, peeing small amounts often, straining, or crying while peeing can mean a urinary tract problem such as cystitis, bladder stones or an infection. See a vet soon.
 A male cat that keeps going to the litter box and trying to pee but nothing or very little comes out may have a blocked urethra. This is an emergency that can be fatal within a day or two. Go to a vet immediately.
 Cats with urinary problems often pee outside the litter box, lick their genitals a lot, or seem stressed. More water (wet food, fresh water) and less stress help prevent repeat problems.
-Drinking and peeing much more than usual can be a sign of kidney disease or diabetes, especially in older pets, and should be checked by a vet.
+If your dog or cat drinks a lot of water and pees a lot more than usual, it can be a sign of kidney disease or diabetes, especially in older pets. See a vet.
 
 ## Teeth, belly and skin
 Bad breath, red or bleeding gums, drooling or trouble chewing are signs of dental (gum) disease in dogs and cats. A vet can clean the teeth, and regular brushing helps prevent it.
@@ -89,19 +94,24 @@ Red, cloudy, swollen or watery eyes, or squinting, can mean an infection or inju
 Head shaking, scratching the ears, a bad smell or dark discharge from the ears can mean an ear infection or ear mites.
 
 ## Pain, limping and wounds
-Limping, crying when touched or not wanting to move are signs of pain. Rest the pet and see a vet if it does not improve within a day.
+If your dog or cat is limping, crying when touched or not wanting to move, it is in pain. Rest the pet and see a vet if it does not improve within a day. Never give human painkillers.
 Clean small wounds gently with clean water and keep the pet from licking them. Deep wounds, bites and heavy bleeding need a vet.
 
 ## Breathing and coughing
 Fast, noisy or open-mouth breathing in a cat, blue gums, or struggling to breathe is an emergency. Go to a vet immediately.
-A cough that lasts more than a few days can be caused by infection, heartworm or heart disease and should be checked by a vet.
+If your dog or cat has a cough that lasts more than a few days or a week, it can be caused by infection, heartworm or heart disease and should be checked by a vet.
+
+## Appetite
+If your cat is not eating for more than a day, take it to a vet.
+Cats that stop eating can quickly get a serious liver problem (hepatic lipidosis). A dog that refuses food for more than a day or two, or also vomits or seems weak, should see a vet.
 
 ## Weight
-You should be able to feel a pet's ribs easily under a thin layer of fat. A pet whose ribs you cannot feel is likely overweight.
+To check if your dog or cat is overweight, feel its ribs: you should feel them easily under a thin layer of fat. If you cannot feel the ribs, the pet is likely overweight.
 Sudden weight loss in a dog or cat can be a sign of illness and should be checked by a vet.
 
 ## Neutering and pregnancy
-Neutering (spaying females and castrating males) prevents unwanted litters and can lower the risk of some cancers and roaming.
+Neutering your pet cat or dog (spaying females and castrating males) is recommended by most vets. It prevents unwanted litters and can lower the risk of some cancers, roaming and spraying.
+Should you neuter your cat or dog? Yes, most vets recommend neutering pet cats and dogs, usually at around 4 to 6 months of age.
 A pregnant dog or cat needs good food, a quiet place to give birth and a vet check-up.
 
 ## Medication
