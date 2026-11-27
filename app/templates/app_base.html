@@ -13,7 +13,7 @@
       {% for group, items in history %}
       <div class="side-cap">{{ group }}</div>
       {% for c in items %}
-      <a class="side-item {% if chat_row and chat_row['id'] == c['id'] %}on{% endif %}" href="{{ url_for('chat', chat_id=c['id']) }}" data-title="{{ c['title']|lower }}">{{ c['title'] }}</a>
+      <a class="side-item {% if chat_row and chat_row['id'] == c['id'] %}on{% endif %}" href="{{ url_for('chat', chat_id=c['id']) }}" data-title="{{ c['title']|lower }}" data-id="{{ c['id'] }}">{{ c['title'] }}<button class="del" type="button" title="Delete chat" aria-label="Delete chat">✕</button></a>
       {% endfor %}
       {% else %}
       <div class="small" style="padding:6px 8px">Your chats will appear here.</div>

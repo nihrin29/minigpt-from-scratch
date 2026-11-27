@@ -247,6 +247,10 @@ function addToHistory(id, title) {
   const a = el("a", "side-item on", title.length > 40 ? title.slice(0, 38) + "…" : title);
   a.href = "/chat/" + id;
   a.dataset.title = title.toLowerCase();
+  a.dataset.id = id;
+  const del = el("button", "del", "✕");
+  del.type = "button"; del.title = "Delete chat";
+  a.append(del);
   let cap = nav.querySelector(".side-cap");
   if (!cap || cap.textContent !== "Today") {
     nav.querySelector(".small")?.remove();

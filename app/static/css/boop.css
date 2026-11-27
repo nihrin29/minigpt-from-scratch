@@ -186,6 +186,11 @@ body.app { overflow: hidden; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none !important;
 }
 .side-item:hover { background: #FBE4D6; }
+.side-item { position: relative; padding-right: 26px; }
+.side-item .del { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: none; background: none; color: var(--text-2); cursor: pointer; font-size: 12px; padding: 2px 5px; border-radius: 6px; opacity: 0; }
+.side-item:hover .del, .side-item .del:focus { opacity: 1; }
+.side-item .del:hover { background: #F6C9B4; color: var(--red); }
+@media (hover: none) { .side-item .del { opacity: .7; } }
 .side-item.on { background: #FAD9C6; font-weight: 800; }
 .side-user {
   display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 10px 6px 2px;

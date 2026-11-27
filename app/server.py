@@ -283,6 +283,16 @@ def api_ask():
         con.execute("SELECT * FROM messages WHERE id = ?", (msg_id,)).fetchone()), "seconds": r["seconds"]})
 
 
+@app.route("/api/chats/<int:chat_id>/delete", methods=["POST"])
+@login_required
+def api_delete_chat(chat_id):
+    """✕ next to a chat in the sidebar. Its messages go too (ON DELETE CASCADE)."""
+    con = db.get_db()
+    con.execute("DELETE FROM chats WHERE id = ? AND user_id = ?", (chat_id, session["user_id"]))
+    con.commit()
+    return jsonify({"ok": True})
+
+
 def own_message(message_id):
     """A Boop message, but only if it belongs to the logged-in user."""
     return db.get_db().execute(
