@@ -1,0 +1,15 @@
+{# Shown by not_found() in server.py whenever a page address doesn't exist. #}
+{% extends "base.html" %}
+{% from "macros.html" import logo, boop %}
+{% block title %}Page not found · Boop{% endblock %}
+{% block body %}
+<div class="auth">
+  <header class="top">{{ logo(30) }}</header>
+  <div class="auth-card">
+    {{ boop("confused", 80, "float") }}
+    <h2>Oops, this page ran away!</h2>
+    <div class="small center">Boop sniffed everywhere but couldn't find it.</div>
+    <a class="btn btn-block" href="{{ url_for('welcome') }}">Take me home</a>
+  </div>
+</div>
+{% endblock %}

@@ -168,6 +168,13 @@ def logout():
     return redirect(url_for("welcome"))
 
 
+@app.errorhandler(404)
+def not_found(error):
+    """Wrong address (e.g. a typo, or a deleted pet): show confused Boop instead of Flask's plain page.
+    The 404 after the template keeps the correct "not found" status code for the browser."""
+    return render_template("not_found.html"), 404
+
+
 # ---------- Helpers used by the app pages ----------
 
 def user_pets():
