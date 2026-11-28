@@ -16,7 +16,7 @@ import sys
 import torch
 
 from model import GPTLanguageModel
-from rag import SentenceRetriever, words
+from rag import SentenceRetriever, on_topic, words
 from tokenizer import Tok
 
 NOT_FOUND = "I couldn't find this in my sources. Please ask a vet."
@@ -36,6 +36,8 @@ class PetAssistant:
         """search_query: what to search for (the app adds the pet type, e.g. "... cat"); default = the question.
         skip: leave out the best N search results (the app's "show another source" button)."""
         self.last = {}
+        if not on_topic(question):           # not a pet question: don't search, don't guess
+            return {"answer": NOT_FOUND, "sources": [], "used": None, "note": "not a pet question"}
         found = self.retriever.search(search_query or question, k=k + skip)[skip:]
         if not found or found[0]["score"] < MIN_SCORE:
             return {"answer": NOT_FOUND, "sources": found, "used": None, "note": "nothing relevant found"}

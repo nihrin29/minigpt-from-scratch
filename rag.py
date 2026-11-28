@@ -95,7 +95,14 @@ class Retriever:
         for i in scores:      # very short sentences get unfairly high cosine scores, so lower them a bit
             if len(self.passages[i]["text"].split()) < 8:
                 scores[i] *= 0.75
-        best = sorted(scores, key=scores.get, reverse=True)[:k]
+        best, seen = [], set()
+        for i in sorted(scores, key=scores.get, reverse=True):   # skip exact duplicate sentences
+            t = self.passages[i]["text"]
+            if t not in seen:
+                seen.add(t)
+                best.append(i)
+            if len(best) == k:
+                break
         return [dict(self.passages[i], score=round(scores[i], 3)) for i in best]
 
 
@@ -118,6 +125,24 @@ def useful(s):
 
 DOG = re.compile(r"(?i)\b(dogs?|pupp(y|ies)|canines?)\b")
 CAT = re.compile(r"(?i)\b(cats?|kittens?|felines?)\b")
+
+
+# Words (word starts) that show a question is about pets. No pet word -> not our topic ("What is the capital of France?").
+PET_TOPIC = ("pet", "cat", "kitten", "kitty", "dog", "pupp", "pup", "rabbit", "bunn", "bird", "parrot", "hamster",
+             "guinea", "fish", "turtle", "tortoise", "horse", "cow", "goat", "animal", "vet", "paw", "fur", "tail",
+             "whisker", "litter", "leash", "collar", "harness", "kennel", "cage", "crate", "flea", "tick", "worm",
+             "deworm", "parasite", "vaccin", "rabies", "neuter", "spay", "steril", "groom", "nail", "claw",
+             "bark", "meow", "purr", "hiss", "growl", "scratch", "bite", "biting", "bit", "chew", "lick", "food", "feed",
+             "eat", "ate", "drink", "treat", "kibble", "toy", "potty", "vomit", "throw", "diarr", "poop", "stool",
+             "pee", "urin", "sick", "fever", "limp", "itch", "skin", "ear", "eye", "teeth", "tooth", "gum", "weight",
+             "breath", "cough", "sneez", "pregnan", "stray", "adopt", "breed", "bath", "shed", "hair", "toxic",
+             "poison", "medicine", "pill", "dose", "injur", "wound", "blood", "bleed", "seizure", "hairball", "lily",
+             "lilies", "plant", "shampoo", "chocolate", "grape", "garlic", "onion", "milk")
+
+
+def on_topic(text):
+    """True if the question contains at least one pet-related word."""
+    return any(w.startswith(p) for w in re.findall(r"[a-z]+", text.lower()) for p in PET_TOPIC)
 
 
 class SentenceRetriever(Retriever):
