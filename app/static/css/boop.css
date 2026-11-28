@@ -305,6 +305,11 @@ body.app { overflow: hidden; }
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 6px; }
 .act { border: none; background: none; font: inherit; font-size: 15px; color: var(--text-2); cursor: pointer; padding: 3px 7px; border-radius: 8px; }
 .act:hover { background: var(--soft); }
+/* The answer's buttons (read aloud, copy, another source, thumbs, save) stay hidden until the mouse is over
+   the answer, so the chat looks clean. Phones have no mouse, so there they are always shown. */
+.msg.boop .acts { opacity: 0; transition: opacity .15s; }
+.msg.boop:hover .acts, .msg.boop .acts:focus-within { opacity: 1; }
+@media (hover: none) { .msg.boop .acts { opacity: 1; } }
 .act.on { background: #FAD9C6; }
 .act.pin { font-size: 13px; font-weight: 800; color: var(--orange-dark); border: 1px solid var(--line-strong); border-radius: 14px; margin-left: 4px; }
 .act.pin.saved { background: var(--soft); }
