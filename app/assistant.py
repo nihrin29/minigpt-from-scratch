@@ -109,9 +109,17 @@ class Boop:
         return None
 
     # ---------- the main step ----------
-    def answer(self, question, pet=None, skip=0):
-        """Returns everything the chat and the Developer page show for one question."""
+    def answer(self, question, pet=None, skip=0, step=None):
+        """Returns everything the chat and the Developer page show for one question.
+        step(label, detail): called after each real step, so the chat can show "Boop is thinking" live."""
         start = time.time()
+        steps = []
+
+        def report(label, detail=""):
+            steps.append({"label": label, "detail": detail, "t": round(time.time() - start, 2)})
+            if step:
+                step(label, detail)
+
         pet_kind = pet["kind"] if pet else None
         pet_name = pet["name"] if pet else None
         result = {"question": question, "safety": None, "emergency": False, "followups": [],
@@ -126,6 +134,8 @@ class Boop:
         # 1. Safety check: the verified list, independent of the model
         result["safety"] = safety.check(question, pet_kind)
         kind = safety.pet_kind_in(question, pet_kind)
+        s = result["safety"]
+        report("Checked the safety list", f"{s['name']}: {s['label'].lower()}" if s else "no risky foods or plants")
 
         # 2. The model never saw "Brian" in training, so the pet's name becomes the pet type:
         #    "Brian chewed a lily leaf" -> "my cat chewed a lily leaf" (the app remembers who Brian is, not the model)
@@ -133,26 +143,37 @@ class Boop:
         if pet_name and pet_kind in ("cat", "dog", "rabbit"):
             model_q = re.sub(rf"\b{re.escape(pet_name)}\b", f"my {pet_kind}", question, flags=re.IGNORECASE)
             model_q = re.sub(r"\b(my|your) my\b", "my", model_q, flags=re.IGNORECASE)
+            if model_q != question:
+                report(f'Replaced "{pet_name}" with "my {pet_kind}"', "the model was never trained on pet names")
         # Topic guardrail: Boop only answers pet questions. "Which phone should I buy?" has no pet word,
         # no pet name and no food from the checked list -> polite "pets only" reply, the model is not asked.
         if not result["safety"] and not on_topic(model_q):
-            result.update(text=OFF_TOPIC, mood="confused", note="off topic (no pet words)", seconds=0.0)
+            report("Checked the topic", "not a pet question, so the model is not asked")
+            result.update(text=OFF_TOPIC, mood="confused", note="off topic (no pet words)", seconds=0.0, steps=steps)
             return result
 
         # 3. Search + my GPT. The pet type is added to the SEARCH only, as a small hint.
         search_query = model_q if has_any(model_q, sum(safety.KIND_WORDS.values(), [])) or not pet_kind \
             else f"{model_q} {pet_kind}"
+        if self.bot is None and self.model_ready():     # first question after a restart: loading takes a while
+            report("Loading my GPT and the search index", "first question since the server started")
         with self.lock:
             self.load()
             # Off-topic check WITHOUT the pet hint: "Which phone should I buy?" + "cat" must not find cat facts
             raw = self.retriever.search(question, k=1)
+            found = self.retriever.search(search_query, k=3 + skip)[skip:]
+            total = f"{len(self.retriever.passages):,}"
             if not raw or raw[0]["score"] < 0.15:
+                report(f"Searched {total} sentences", "nothing close enough was found")
                 r = {"answer": NOT_FOUND, "sources": [], "used": None, "note": "nothing relevant found"}
             elif self.bot:
+                report(f"Searched {total} sentences", f"found {len(found)}, best match {round(found[0]['score'] * 100)}%"
+                       if found else "nothing found")
+                report("Asking my GPT", "98.6M parameters, reading the 3 sentences")
                 r = self.bot.ask(model_q, search_query=search_query, skip=skip)
                 result.update(self.bot.last)
             else:
-                found = self.retriever.search(search_query, k=3 + skip)[skip:]
+                report(f"Searched {total} sentences", f"found {len(found)} (model file missing, showing sources only)")
                 ok = found and found[0]["score"] >= 0.15
                 r = {"answer": found[0]["text"] if ok else NOT_FOUND, "sources": found,
                      "used": found[0] if ok else None,
@@ -165,6 +186,11 @@ class Boop:
         if r["used"] is not None:
             result["used"] = next((i for i, s in enumerate(r["sources"]) if s["text"] == r["used"]["text"]), None)
         not_found = r["answer"] == NOT_FOUND or r["answer"].startswith("I couldn't find")
+        if self.bot and r["sources"]:
+            check = ("not in my sources" if not_found else
+                     f"copied from source [{result['used'] + 1}]" if r["note"] == "model answer" and result["used"] is not None
+                     else "used the best source instead")
+            report("Checked the answer against the sources", check)
 
         # 3. Mood + emergency banner (simple rules)
         level = result["safety"]["level"] if result["safety"] else None
@@ -188,6 +214,7 @@ class Boop:
                 break
         result["followups"] = [f for f in dict.fromkeys(result["followups"]) if f.lower() != question.lower()][:2]
         result["seconds"] = round(time.time() - start, 2)
+        result["steps"] = steps
         return result
 
 
