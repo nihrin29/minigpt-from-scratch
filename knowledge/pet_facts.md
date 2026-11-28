@@ -51,7 +51,7 @@ Puppies and kittens are often born with or quickly get roundworms, so they are u
 Some pet worms, such as roundworms and hookworms, can infect people, especially children. Wash hands after touching pets and clean up faeces quickly.
 If you see worms in your dog or cat's poop or vomit, the pet needs deworming medicine from a vet. Ask the vet which wormer and dose to use.
 To treat fleas, use a vet-approved flea product made for the pet's species, age and weight. Kittens and puppies need special products that are safe for their age. Wash the bedding too.
-To remove a tick, grip it close to the skin with fine tweezers and pull it straight out slowly. Do not squeeze or burn it. Clean the spot and watch for illness.
+If your dog or cat has ticks, remove each tick with fine tweezers: grip it close to the skin and pull straight out slowly. Do not squeeze or burn it.
 Fleas and ticks spread diseases. Check pets regularly, especially after they have been outdoors.
 
 ## Vaccination and rabies (important in Bangladesh)
@@ -94,7 +94,8 @@ Red, cloudy, swollen or watery eyes, or squinting, can mean an infection or inju
 Head shaking, scratching the ears, a bad smell or dark discharge from the ears can mean an ear infection or ear mites.
 
 ## Pain, limping and wounds
-If your dog or cat is limping, crying when touched or not wanting to move, it is in pain. Rest the pet and see a vet if it does not improve within a day. Never give human painkillers.
+If your dog or cat is limping, rest it and see a vet if the limping does not improve within a day.
+Crying when touched or not wanting to move are signs of pain. Never give human painkillers to pets.
 Clean small wounds gently with clean water and keep the pet from licking them. Deep wounds, bites and heavy bleeding need a vet.
 
 ## Breathing and coughing
