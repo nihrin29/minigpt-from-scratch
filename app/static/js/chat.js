@@ -1,7 +1,8 @@
 // The chat screen. The flow for one question:
-//   1. show my message + a "thinking" Boop
-//   2. send the question to the server: POST /api/ask  (server -> search + my GPT -> answer)
-//   3. replace the thinking Boop with the answer: mood face, safety badge, text appearing word by word,
+//   1. show my message + "Boop is thinking…"
+//   2. send the question to the server: POST /api/ask. The server streams each real step as it happens
+//      (safety list ✓, search ✓, asking my GPT…), and the step list fills in live
+//   3. replace the step list with the answer (the steps fold into "Thought for 3.1s ›"): mood face, safety badge, text appearing word by word,
 //      [1] source marker, buttons (read aloud, copy, another source, 👍 👎, save to notes), follow-up chips
 
 const B = window.BOOP;
@@ -33,15 +34,54 @@ function addMine(text) {
   scrollDown();
 }
 
-// ---------- Boop thinking ----------
+// ---------- Boop thinking: the real steps, live ----------
+// The server sends each step the moment it happens. The newest step gets the little cat face
+// (still working); when the next one arrives, the previous step gets a ✓.
+const catFace = () => document.getElementById("tpl-cat").content.cloneNode(true);
+
+function stepRow(s, working) {
+  const r = el("div", "think-step" + (working ? " working" : ""));
+  const icon = el("span", "step-icon");
+  if (working) icon.append(catFace()); else icon.textContent = "✓";
+  const label = el("span", "step-label", s.label);
+  if (s.detail) label.append(el("span", "step-detail", " · " + s.detail));
+  r.append(icon, label);
+  return r;
+}
+
 function addThinking() {
   const row = el("div", "msg boop thinking");
   const head = el("div", "who");
   head.append(face("thinking"), el("b", "", "Boop"));
-  row.append(head, el("div", "small", "Boop is sniffing through the books… 🐾"));
+  const title = el("div", "think-title", "Boop is thinking…");
+  const list = el("div", "think-steps");
+  row.append(head, title, list);
   thread.append(row);
   scrollDown();
-  return row;
+  const start = Date.now();
+  const clock = setInterval(() => (title.textContent = `Boop is thinking… ${Math.floor((Date.now() - start) / 1000)}s`), 1000);
+  let current = null;                               // the step still working (has the cat face)
+  return {
+    remove: () => { clearInterval(clock); row.remove(); },
+    step: (s) => {
+      if (current) current.row.replaceWith(stepRow(current.s, false));   // the previous step is finished now
+      current = { s, row: stepRow(s, true) };
+      list.append(current.row);
+      scrollDown();
+    },
+  };
+}
+
+// After the answer: a quiet "Thought for 3.1s ›" line; click it to see the steps again
+function thoughtFor(m) {
+  if (!m.steps || !m.steps.length) return null;
+  const box = el("details", "thought");
+  const secs = m.seconds != null ? m.seconds : m.steps[m.steps.length - 1].t;
+  box.append(el("summary", "", `Thought for ${Number(secs).toFixed(1)}s`));
+  const list = el("div", "think-steps");
+  m.steps.forEach((s) => list.append(stepRow(s, false)));
+  box.append(list);
+  return box;
 }
 
 // ---------- Boop's answer ----------
@@ -50,6 +90,8 @@ function addBoop(m, animate) {
   const head = el("div", "who");
   head.append(face(m.mood), el("b", "", "Boop"));
   row.append(head);
+  const thought = thoughtFor(m);
+  if (thought) row.append(thought);
 
   // Safety badge (from the checked list, not the model)
   if (m.safety) {
@@ -217,6 +259,30 @@ async function post(url, body) {
 }
 
 // ---------- asking ----------
+// /api/ask answers as a stream: one JSON line per step, then a last line with the answer.
+// We read the reply piece by piece, cut it at each new line, and pass every step to onStep.
+async function askStream(body, onStep) {
+  const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!res.ok) return res.json();                    // e.g. empty question -> {"error": ...}
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "", final = null;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let nl;
+    while ((nl = buffer.indexOf("\n")) >= 0) {
+      const line = buffer.slice(0, nl).trim();
+      buffer = buffer.slice(nl + 1);
+      if (!line) continue;
+      const msg = JSON.parse(line);
+      if (msg.step) onStep({ label: msg.step, detail: msg.detail }); else final = msg;
+    }
+  }
+  return final || { error: "Sorry, the answer was cut off. Please try again." };
+}
+
 async function ask(question, skip = 0) {
   question = question.trim();
   if (!question) return;
@@ -225,7 +291,7 @@ async function ask(question, skip = 0) {
   const thinking = addThinking();
   sendBtn.disabled = true;
   try {
-    const r = await post("/api/ask", { question, chat_id: B.chatId, skip });
+    const r = await askStream({ question, chat_id: B.chatId, skip }, thinking.step);
     thinking.remove();
     if (r.error) { addBoop({ text: r.error, mood: "confused", sources: [] }, false); return; }
     if (!B.chatId) {                                  // first question: this is now a saved chat

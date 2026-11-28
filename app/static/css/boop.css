@@ -314,6 +314,22 @@ body.app { overflow: hidden; }
 .chip { border: 1px solid #F2CFA0; background: #fff; color: var(--text); font: inherit; font-size: 13px; font-weight: 700; border-radius: 14px; padding: 4px 11px; cursor: pointer; }
 .chip:hover { border-color: var(--orange); background: var(--soft); }
 .msg.thinking .small { padding-left: 4px; }
+/* "Boop is thinking": the live list of real steps, then a quiet "Thought for 3.1s" line */
+.think-title { font-size: 14px; font-weight: 800; color: var(--orange-dark); margin: 2px 0 4px 4px; }
+.think-steps { display: flex; flex-direction: column; gap: 3px; padding-left: 4px; }
+.think-step { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text); animation: fade-in .25s ease; }
+.step-icon { width: 16px; display: inline-flex; justify-content: center; color: #3B6D11; font-weight: 800; flex: none; }
+.step-detail { color: var(--text-2); }
+.think-step.working .boop-head { animation: cat-nod 1s ease-in-out infinite; }
+@keyframes cat-nod { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-2px) rotate(-8deg); } 60% { transform: translateY(0) rotate(8deg); } }
+.thought { margin: 0 0 6px 4px; font-size: 13px; color: var(--text-2); }
+.thought summary { cursor: pointer; width: fit-content; list-style: none; font-weight: 700; }
+.thought summary::-webkit-details-marker { display: none; }
+.thought summary::after { content: "›"; display: inline-block; margin-left: 5px; transition: transform .2s; }
+.thought[open] summary::after { transform: rotate(90deg); }
+.thought .think-steps { margin: 6px 0 4px; padding: 6px 0 2px 10px; border-left: 2px solid var(--line-strong); }
+@media (prefers-reduced-motion: reduce) { .think-step.working .boop-head { animation: none; } }
+body.no-anim .think-step.working .boop-head { animation: none; }
 .heart { position: fixed; pointer-events: none; z-index: 60; font-size: 16px; animation: heart-up 1.2s ease-out both; }
 @keyframes heart-up { from { transform: translateY(0) scale(.6); opacity: 1; } to { transform: translateY(-70px) scale(1.2); opacity: 0; } }
 .mic.listening { background: var(--red-bg); animation: bounce 1s infinite; }

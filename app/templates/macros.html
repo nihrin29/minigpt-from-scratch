@@ -47,6 +47,18 @@
 </svg>
 {%- endmacro %}
 
+{# ===== Boop's head only (same ginger tabby), small enough for the "thinking" step list ===== #}
+{% macro boop_head(size=16) -%}
+<svg class="boop-head" width="{{ size }}" height="{{ size }}" viewBox="-44 -62 88 88" aria-hidden="true">
+  <path d="M-36 -28 L-28 -58 L-10 -40 Z" fill="#BA7517"/><path d="M36 -28 L28 -58 L10 -40 Z" fill="#BA7517"/>
+  <ellipse cx="0" cy="-14" rx="40" ry="34" fill="#EF9F27"/>
+  <path d="M-6 -46 L-4 -38 M0 -47 L0 -38 M6 -46 L4 -38" stroke="#854F0B" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="-14" cy="-18" r="6" fill="#412402"/><circle cx="14" cy="-18" r="6" fill="#412402"/>
+  <circle cx="-12" cy="-20.5" r="2.2" fill="#fff"/><circle cx="16" cy="-20.5" r="2.2" fill="#fff"/>
+  <path d="M-4 -6 L4 -6 L0 -2 Z" fill="#D4537E"/>
+</svg>
+{%- endmacro %}
+
 {# ===== Pet avatars: a peeking head inside a round frame (no bubble, never ginger) ===== #}
 {% macro avatar(name="tuxedo", size=40, cls="") -%}
 <span class="avatar {{ cls }}" style="width:{{ size }}px;height:{{ size }}px" title="{{ name|capitalize }}">
