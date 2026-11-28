@@ -134,3 +134,124 @@ Myth: a small piece of chocolate is fine. Fact: chocolate is poisonous to dogs a
 Myth: milk is good for cats. Fact: many cats are lactose intolerant.
 Myth: pets eat grass only when they are sick. Fact: many healthy dogs and cats eat grass sometimes.
 Myth: indoor cats do not need vaccines or deworming. Fact: they can still be exposed, so follow a vet's advice.
+
+## Gums, fever and tiredness
+Pale, white or grey gums in a dog or cat can mean blood loss, anaemia, shock or serious illness. This is an emergency, especially if the pet is weak or breathing fast. Healthy gums are pink.
+Yellow gums, yellow eyes or yellow skin (jaundice) can mean liver disease or a blood problem. See a vet soon.
+A normal dog or cat temperature is about 38 to 39.2 °C. Above 39.5 °C is a fever. A pet with a fever may be tired, shivering and not eating. See a vet and never give human fever medicine.
+If your dog or cat is suddenly very tired, weak or lethargic for more than a day, or also vomits, stops eating or breathes fast, take it to a vet.
+
+## More stomach and poop problems
+If your dog or cat is constipated, straining to poop or has not pooped for more than two days, make sure it drinks enough water and see a vet. Wet food can help.
+A cat straining in the litter box may not be constipated but unable to pee, which is an emergency. See a vet the same day.
+Black, tarry poop can mean bleeding in the stomach or intestines and needs a vet quickly. Bright red blood in diarrhoea also needs a vet, especially with vomiting or weakness.
+Yellow vomit or yellow foam is usually bile from an empty stomach. Smaller, more frequent meals can help. If it happens often or with other signs, see a vet.
+If your dog or cat swallowed a sock, toy, string, bone or other object, call a vet. Do not make it vomit unless a vet tells you to.
+Repeated vomiting, not eating, a painful belly and no poop can mean a blockage in the intestines. This is an emergency.
+If you see a string or thread hanging from a cat's mouth or bottom, do not pull it. Take the cat to a vet.
+Vomiting, belly pain, not eating and weakness after eating fatty food (bacon, fat, rich leftovers) can be pancreatitis. See a vet, and do not give pets fatty food.
+Lots of gas in a dog can come from eating too fast, sudden food changes, dairy or table scraps. See a vet if it also has diarrhoea, vomiting or belly pain.
+Some dogs eat poop because of boredom, hunger or habit. Pick up poop quickly, keep litter boxes out of reach and ask a vet to check the diet.
+Cats that groom a lot can vomit hairballs. Brushing helps. Retching without bringing up a hairball, not eating or constipation needs a vet.
+Mouldy food, compost and garbage can contain toxins that cause vomiting, shaking, tremors and seizures in dogs. If your dog ate mouldy food and is trembling, go to a vet immediately.
+
+## More about feeding
+For a mild upset stomach, a vet may suggest a bland diet of plain boiled chicken (no skin, no bones) and plain white rice in small meals for a few days.
+Change a pet's food slowly over 7 to 10 days, mixing a little more new food with the old food each day, to avoid an upset stomach.
+How much to feed: follow the feeding guide on the food packet for the pet's weight and age, then adjust to keep a healthy body shape.
+Both dry and wet complete pet foods can be healthy. Wet food adds water, which helps cats with urinary or kidney problems. Many owners feed a mix.
+Raw meat diets can carry bacteria such as Salmonella that make pets and people sick, and home-made diets are often unbalanced. Talk to a vet first.
+Small pieces of apple (without seeds), banana, blueberries and seedless watermelon are safe treats for most dogs. Grapes and raisins are never safe.
+Home-made food for a long time must be balanced, or pets miss important nutrients. Ask a vet for a recipe.
+
+## Urine and bladder
+Dark yellow or orange urine can mean the pet is not drinking enough. Orange urine with yellow gums or eyes, not eating or weakness can mean liver disease. See a vet soon.
+An older spayed female dog that leaks urine while sleeping may have urinary incontinence, which a vet can often treat with medicine. Leaking can also be a sign of infection.
+
+## Sneezing, runny nose and cat flu
+Sneezing, a runny nose and watery eyes in cats are usually cat flu, an upper respiratory infection caused by viruses. Keep the cat warm, wipe its nose and eyes, and make sure it eats.
+A cat with a respiratory infection should see a vet if it stops eating, has trouble breathing, has a fever or is a young kitten.
+Cats with a blocked nose cannot smell their food and may stop eating. Warming wet food can help them eat.
+A dog with a honking, dry cough after being with other dogs may have kennel cough. Most cases are mild, but see a vet if it has a fever, stops eating or breathes with difficulty.
+Loud snorting while a dog pulls air in through its nose is usually reverse sneezing. It is common and usually harmless. See a vet if it happens very often.
+Fast breathing while resting, wheezing or struggling to breathe in a dog or puppy needs a vet the same day.
+Thick yellow or green nasal discharge, or a nosebleed, in a dog or cat should be checked by a vet.
+
+## More skin and coat problems
+Hot spots are red, wet, painful patches of skin that appear quickly from licking or scratching. Keep the area clean and dry, stop the licking and see a vet.
+Red, itchy skin or a rash can be caused by allergies, fleas, infection or contact with something irritating. See a vet if it spreads or the pet is uncomfortable.
+Dry, flaky skin and dandruff can come from bathing too often, dry air, poor diet or mites. Brush regularly and see a vet if there is itching or hair loss.
+A dog that keeps licking or chewing its paws may have allergies, an injury or something stuck between its toes. Check the paws and see a vet if they are red or swollen.
+Shedding is normal, especially when the seasons change. Regular brushing helps. Heavy shedding with bald patches, itching or sore skin needs a vet.
+Dogs and cats can be allergic to fleas, food, pollen or dust. Allergies cause itching, licking, ear infections and skin problems. A vet can find the cause.
+New lumps or bumps on a pet should be checked by a vet, especially if they grow quickly, change, bleed or feel hard. Many lumps are harmless, but only a vet can tell.
+A painful swelling on a cat, often after a fight, may be an abscess from a bite. It may burst and smell bad. It needs a vet and usually antibiotics.
+A bad smell from a pet's ears, mouth, skin or bottom usually means an infection, dental disease or an anal gland problem.
+A dog dragging its bottom on the floor (scooting) may have full anal glands, worms or itchy skin. A vet can empty the glands.
+Use flea and tick treatment from a vet (spot-on, tablet or collar) made for the pet's species and weight. Treat all pets in the home and repeat as the label says.
+
+## More about eyes
+A suddenly cloudy, blue, red or painful eye needs a vet quickly.
+In older dogs, eyes that slowly turn cloudy can be normal ageing or cataracts. A vet can check.
+A pet that bumps into things or is unsure in the dark may be losing its sight. See a vet. Blind pets can live happily if the home layout stays the same.
+
+## Weak legs and joints
+A dog that suddenly cannot use its back legs, drags them or cries in pain may have a spine problem. This is an emergency. Go to a vet immediately.
+Older dogs with weak back legs, stiffness after rest or trouble on stairs often have arthritis. A vet can help with pain medicine, weight control and gentle exercise.
+A small dog that skips or hops on one back leg for a few steps may have a slipping kneecap (luxating patella). A vet can check how serious it is.
+
+## Bites and stings
+If a bee or wasp stings your dog or cat, scrape out the stinger with a card and use a cold cloth. Mild swelling is common.
+Face swelling, hives, vomiting, weakness or trouble breathing after a sting or insect bite is an allergic reaction and an emergency.
+If a snake bites your dog or cat, keep the pet calm and still, carry it if you can, and go to a vet immediately. Do not cut the wound, suck the venom or use ice.
+A dog that bites or licks a toad may drool a lot, paw at its mouth, shake or have seizures. Rinse its mouth with running water and go to a vet.
+
+## Hormones and long-term illness
+Older cats that lose weight while eating a lot, drink more, are restless or vomit may have an overactive thyroid (hyperthyroidism). A blood test can find it, and it is treatable.
+Dogs with an underactive thyroid may gain weight, become tired and get thin hair or skin problems. It is treated with daily tablets.
+Coughing, tiring quickly, fast breathing at rest or fainting can be signs of heart disease in dogs and cats. A vet may hear a heart murmur.
+FIV and FeLV are virus infections in cats, spread by bites and close contact. A blood test can check for them, and there is a vaccine for FeLV.
+Older pets (from about 7 to 10 years) should see a vet once or twice a year, because kidney disease, arthritis and dental disease are common.
+Signs of cancer in pets include lumps that grow, weight loss, sores that do not heal, bleeding and trouble eating. See a vet early.
+
+## Heat cycle
+A female dog in heat bleeds from the vulva for about 1 to 3 weeks, usually twice a year. Keep her away from male dogs. Spaying stops heat cycles.
+A female cat in heat yowls loudly, rolls on the floor and raises her back end. Heat can come back every few weeks. Spaying stops it.
+
+## Cold weather
+Small, short-haired, young and old pets get cold quickly in winter. Give them a warm, dry place to sleep and bedding, and keep them indoors at night.
+In cold weather, cats sometimes hide in car engines. Knock on the car before starting it. Give stray animals a dry shelter and a little extra food.
+
+## New pets and babies
+When you adopt a new dog or cat, take it to a vet for a check-up, vaccines, deworming and flea treatment. Give it a quiet space and time to settle in.
+A new kitten or puppy needs food made for its age, fresh water, a bed, toys, a litter box for kittens, and vaccines and deworming on a vet's schedule.
+Introduce a new cat slowly: keep it in a separate room for a few days, swap bedding so they learn each other's smell, then allow short supervised meetings.
+Introduce dogs on neutral ground with both on a leash. Keep first meetings short and calm, and never leave a new pet alone with others until they get along.
+A newborn kitten or puppy without a mother must be kept warm and fed kitten or puppy milk replacer from a bottle every 2 to 3 hours. Never give cow's milk. Contact a vet or rescue group.
+Very young kittens and puppies (under about 3 weeks) need their belly and bottom gently rubbed with a warm damp cloth after each feed to help them pee and poop.
+If you find a stray kitten, watch from a distance for a few hours in case the mother comes back. If the kitten is cold, wet, hurt or alone too long, take it in and keep it warm.
+Kittens and puppies can start eating soft wet food from about 4 weeks of age.
+
+## Training and behaviour
+If your dog barks a lot, find the reason: boredom, fear, wanting attention or warning. More exercise, play and training help. Reward quiet behaviour and do not shout.
+A cat that meows or cries a lot may be hungry, bored, stressed, in heat or in pain. Older cats crying at night may have thyroid disease. A sudden change should be checked by a vet.
+A new puppy crying at night is usually lonely. Keep its bed near you, give a warm blanket and take it out to pee if needed.
+A dog that barks, howls, chews or pees when left alone may have separation anxiety. Practise short absences, leave a chew toy and keep leaving and coming home calm.
+To stop a dog pulling on the leash, stop walking when it pulls and move on when the leash is loose. Reward it for walking next to you. A harness can help.
+If your dog jumps on people, turn away and ignore it until all four paws are on the floor, then give attention. Teach it to sit when greeting.
+If your dog or cat is scared and hiding, give it a quiet safe place, do not force it out and let it come to you. Reward calm behaviour with treats.
+Sudden aggression in a dog or cat can be caused by pain, fear or illness, so see a vet first. Never punish growling, because it is a warning.
+A cat that attacks your feet and ankles is usually playing or hunting. Play with it every day using wand toys, and never use hands or feet as toys.
+To potty train a puppy, take it outside often (after waking, eating and playing) and praise it when it pees outside. Clean accidents with an enzyme cleaner and never punish it.
+Cats need to scratch. Give a tall, sturdy scratching post near the furniture, reward the cat for using it, and cover the furniture for a while.
+
+## More emergencies and common questions
+Do not make a pet vomit (induce vomiting) at home unless a vet or poison helpline tells you to. Some poisons and sharp objects do more harm coming back up.
+If your dog ate cooked chicken bones, watch for vomiting, choking, belly pain, constipation or blood in the poop over the next few days, and call a vet.
+If your dog has vomited several times in one day, cannot keep water down or seems weak, see a vet the same day.
+A dog or puppy with both vomiting and diarrhoea can get dehydrated very quickly. Young puppies with these signs should see a vet early, as it can be parvovirus.
+If a dog ate rat or mouse droppings, it can catch infections such as leptospirosis. If it may have eaten rat poison, go to a vet immediately.
+Common houseplants such as Monstera, pothos (money plant), philodendron and dieffenbachia irritate the mouth and cause drooling, pawing at the mouth and vomiting if a pet chews them.
+If you found a puppy or kitten that is only a few weeks old with no mother, keep it warm, feed it puppy or kitten milk replacer and contact a vet or rescue group quickly.
+Kittens with runny, crusty or stuck-shut eyes often have cat flu or conjunctivitis. Gently wipe the eyes with warm water and take the kitten to a vet.
+A cat that coughs and wheezes, often crouched with its neck stretched out, may have asthma or a lung infection. See a vet. Open-mouth breathing is an emergency.
