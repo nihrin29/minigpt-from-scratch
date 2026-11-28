@@ -40,7 +40,7 @@ SAME = {"bitten": "bite", "bit": "bite", "diarrhoea": "diarrhea", "faeces": "fec
          "losing": "loss", "lose": "loss", "lost": "loss", "throwing": "vomit", "puke": "vomit", "puking": "vomit",
          "vaccinated": "vaccine", "vaccinate": "vaccine", "vaccination": "vaccine", "vaccines": "vaccine",
          "neutered": "neuter", "neutering": "neuter", "spay": "neuter", "spayed": "neuter", "spaying": "neuter",
-         "salty": "salt", "salted": "salt", "ate": "eat", "eaten": "eat", "eats": "eat", "poop": "feces", "stool": "feces",
+         "moldy": "mouldy", "mold": "mould", "molds": "mould", "salty": "salt", "salted": "salt", "ate": "eat", "eaten": "eat", "eats": "eat", "poop": "feces", "stool": "feces",
          "tummy": "belly", "stomach": "belly", "abdomen": "belly",
          "colour": "color", "behaviour": "behavior", "anaemia": "anemia", "oesophagus": "esophagus"}
 
@@ -113,7 +113,7 @@ def split_sentences(text):
 
 
 FILLER = re.compile(r"(?i)\b(i understand|let me|based on your|great question|i'd be happy|i would be happy|hello|hi there|"
-                    r"i'm sorry|i am sorry|your previous|feel free|i hope this|i need to be honest|good question|thank you|thanks for|reaching out|it looks like|on your mind|great that you|be worrying|worrying for|i can provide|happy to provide|helpful information|several reasons|i can help|many different reasons|many possible causes|some information)\b")
+                    r"i'm sorry|i am sorry|your previous|feel free|i hope this|i need to be honest|good question|thank you|thanks for|reaching out|it looks like|on your mind|great that you|be worrying|worrying for|i can provide|happy to provide|helpful information|several reasons|concerning situation|definitely concerning|very concerned|helpful to know|since your dog has|several reasons|i can help|many different reasons|many possible causes|some information)\b")
 
 
 def useful(s):
