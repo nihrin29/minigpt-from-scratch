@@ -11,12 +11,14 @@ Each @app.route below is one "door" into the app: a page (HTML) or an API (JSON)
 
 import json
 import os
+import queue
 import secrets
 import sys
+import threading
 from datetime import date
 from functools import wraps
 
-from flask import Flask, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, Response, jsonify, redirect, render_template, request, session, stream_with_context, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import compare
@@ -278,16 +280,45 @@ def api_ask():
         con.execute("INSERT INTO messages (chat_id, role, text) VALUES (?, 'user', ?)", (chat_id, question))
     con.commit()
 
-    r = boop.answer(question, pet, skip=skip)          # the slow part: search + my GPT
+    # The answer is sent as a STREAM: one line of JSON per step ("Checked the safety list", "Asking my GPT"...)
+    # as soon as it happens, then one last line with the answer. That's how the chat shows "Boop is thinking" live.
+    # boop.answer runs in a helper thread and drops each step into a queue; this function passes them on.
+    updates = queue.Queue()
 
-    msg_id = con.execute(
-        "INSERT INTO messages (chat_id, role, text, sources, mood, safety, note) VALUES (?, 'boop', ?, ?, ?, ?, ?)",
-        (chat_id, r["text"], json.dumps({"list": r["sources"], "used": r["used"], "emergency": r["emergency"],
-                                         "followups": r["followups"], "question": question, "skip": skip}),
-         r["mood"], json.dumps(r["safety"]) if r["safety"] else None, r["note"])).lastrowid
-    con.commit()
-    return jsonify({"chat_id": chat_id, "message": message_json(
-        con.execute("SELECT * FROM messages WHERE id = ?", (msg_id,)).fetchone()), "seconds": r["seconds"]})
+    def work():
+        try:
+            updates.put(("result", boop.answer(question, pet, skip=skip,
+                                               step=lambda label, detail: updates.put(("step", label, detail)))))
+        except Exception as err:                       # never leave the browser waiting forever
+            updates.put(("error", str(err)))
+
+    def stream():
+        threading.Thread(target=work, daemon=True).start()
+        while True:
+            item = updates.get()
+            if item[0] == "step":
+                yield json.dumps({"step": item[1], "detail": item[2]}) + "\n"
+                continue
+            if item[0] == "error":
+                yield json.dumps({"error": "Sorry, something went wrong while answering. Please try again."}) + "\n"
+                return
+            r = item[1]
+            # Flask closes the request's database connection when the stream starts, so open a fresh one here
+            db.close_db()
+            con = db.get_db()
+            msg_id = con.execute(
+                "INSERT INTO messages (chat_id, role, text, sources, mood, safety, note) VALUES (?, 'boop', ?, ?, ?, ?, ?)",
+                (chat_id, r["text"], json.dumps({"list": r["sources"], "used": r["used"], "emergency": r["emergency"],
+                                                 "followups": r["followups"], "question": question, "skip": skip,
+                                                 "steps": r.get("steps", []), "seconds": r["seconds"]}),
+                 r["mood"], json.dumps(r["safety"]) if r["safety"] else None, r["note"])).lastrowid
+            con.commit()
+            yield json.dumps({"chat_id": chat_id, "message": message_json(
+                con.execute("SELECT * FROM messages WHERE id = ?", (msg_id,)).fetchone())}) + "\n"
+            db.close_db()
+            return
+
+    return Response(stream_with_context(stream()), mimetype="application/x-ndjson")
 
 
 @app.route("/api/chats/<int:chat_id>/delete", methods=["POST"])
@@ -589,6 +620,7 @@ def message_json(m):
     return {"id": m["id"], "role": m["role"], "text": m["text"], "mood": m["mood"], "note": m["note"],
             "sources": extra.get("list", []), "used": extra.get("used"), "emergency": extra.get("emergency", False),
             "followups": extra.get("followups", []), "question": extra.get("question"), "skip": extra.get("skip", 0),
+            "steps": extra.get("steps", []), "seconds": extra.get("seconds"),
             "safety": json.loads(m["safety"]) if m["safety"] else None,
             "feedback": m["feedback"] if "feedback" in keys else None}
 
