@@ -234,12 +234,9 @@ grpo_cells = [
          "print(found)\n"
          "INIT = found[0]\n"
          "lib = glob.glob('/kaggle/input/**/out/rag/passages.jsonl', recursive=True)\n"
-         "if lib: shutil.copy(lib[0], 'data/rag/passages.jsonl')   # the library, for the final test
-"
-         "q = glob.glob('/kaggle/input/**/grpo_prompts.jsonl', recursive=True)
-"
-         "print('questions file:', q)
-"
+         "if lib: shutil.copy(lib[0], 'data/rag/passages.jsonl')   # the library, for the final test\n"
+         "q = glob.glob('/kaggle/input/**/grpo_prompts.jsonl', recursive=True)\n"
+         "print('questions file:', q)\n"
          "DATA = q[0]   # upload data/rag/grpo_prompts.jsonl as a dataset if this is empty"),
     md("## 2. GRPO training (~250 steps, about 45-60 min). Watch 'eval accuracy' go up"),
     code("!python -u grpo.py --init {INIT} --data {DATA} --out out/grpo --steps 250 --max_minutes 150"),
