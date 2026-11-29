@@ -229,7 +229,8 @@ grpo_cells = [
     *[writefile(f) for f in ["tokenizer.py", "model.py", "rag.py", "rag_chat.py", "grpo.py", "data/rag/grpo_prompts.jsonl"]],
     md("## 1. Find the RAG v4 model in the Input"),
     code("import glob, shutil\n"
-         "found = glob.glob('/kaggle/input/**/out/rag/ckpt.pt', recursive=True)\n"
+         "found = glob.glob('/kaggle/input/**/out/rag/ckpt.pt', recursive=True) \\\n"
+         "     or glob.glob('/kaggle/input/**/*.pt', recursive=True) or glob.glob('/kaggle/input/**/*.zip', recursive=True)\n"
          "print(found)\n"
          "INIT = found[0]\n"
          "lib = glob.glob('/kaggle/input/**/out/rag/passages.jsonl', recursive=True)\n"
