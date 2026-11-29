@@ -224,9 +224,9 @@ grpo_cells = [
        "correct \"not found\") or 0, and answers better than their group's average become more likely. "
        "A frozen copy of v4 keeps the model close to where it started.\n\n"
        "**Settings:** GPU T4, Internet On. **Input:** Add Input → Your Work → the RAG v4 notebook "
-       "(`minigpt-finetune-rag-3`, the version that made v4)."),
+       "(the v4 notebook), and Upload → New Dataset → `data/rag/grpo_prompts.jsonl` (the 6,000 questions)."),
     code("!mkdir -p data/rag out/grpo"),
-    *[writefile(f) for f in ["tokenizer.py", "model.py", "rag.py", "rag_chat.py", "grpo.py", "data/rag/grpo_prompts.jsonl"]],
+    *[writefile(f) for f in ["tokenizer.py", "model.py", "rag.py", "rag_chat.py", "grpo.py"]],
     md("## 1. Find the RAG v4 model in the Input"),
     code("import glob, shutil\n"
          "found = glob.glob('/kaggle/input/**/out/rag/ckpt.pt', recursive=True) \\\n"
@@ -234,9 +234,15 @@ grpo_cells = [
          "print(found)\n"
          "INIT = found[0]\n"
          "lib = glob.glob('/kaggle/input/**/out/rag/passages.jsonl', recursive=True)\n"
-         "if lib: shutil.copy(lib[0], 'data/rag/passages.jsonl')   # the library, for the final test"),
+         "if lib: shutil.copy(lib[0], 'data/rag/passages.jsonl')   # the library, for the final test
+"
+         "q = glob.glob('/kaggle/input/**/grpo_prompts.jsonl', recursive=True)
+"
+         "print('questions file:', q)
+"
+         "DATA = q[0]   # upload data/rag/grpo_prompts.jsonl as a dataset if this is empty"),
     md("## 2. GRPO training (~250 steps, about 45-60 min). Watch 'eval accuracy' go up"),
-    code("!python -u grpo.py --init {INIT} --data data/rag/grpo_prompts.jsonl --out out/grpo --steps 250 --max_minutes 150"),
+    code("!python -u grpo.py --init {INIT} --data {DATA} --out out/grpo --steps 250 --max_minutes 150"),
     md("## 3. Test the full assistant with the GRPO model"),
     code("!python rag_chat.py out/grpo/ckpt.pt " + " ".join(f'"{q}"' for q in RAG_TESTS)),
 ]
