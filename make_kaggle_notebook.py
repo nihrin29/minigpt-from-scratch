@@ -216,3 +216,29 @@ rag_cells = [
 (HERE / "kaggle_rag_finetune.ipynb").write_text(json.dumps(
     {"cells": rag_cells, "metadata": ft_nb["metadata"], "nbformat": 4, "nbformat_minor": 5}, indent=1), encoding="utf-8")
 print("wrote kaggle_rag_finetune.ipynb")
+
+# ---------- GRPO: reinforcement learning on top of the RAG v4 model ----------
+grpo_cells = [
+    md("# MiniGPT: GRPO (reinforcement learning, like DeepSeek-R1) on the RAG v4 model\n"
+       "Each step: the model writes 8 answers per question, each gets reward 1 (copied the correct sentence / "
+       "correct \"not found\") or 0, and answers better than their group's average become more likely. "
+       "A frozen copy of v4 keeps the model close to where it started.\n\n"
+       "**Settings:** GPU T4, Internet On. **Input:** Add Input → Your Work → the RAG v4 notebook "
+       "(`minigpt-finetune-rag-3`, the version that made v4)."),
+    code("!mkdir -p data/rag out/grpo"),
+    *[writefile(f) for f in ["tokenizer.py", "model.py", "rag.py", "rag_chat.py", "grpo.py", "data/rag/grpo_prompts.jsonl"]],
+    md("## 1. Find the RAG v4 model in the Input"),
+    code("import glob, shutil\n"
+         "found = glob.glob('/kaggle/input/**/out/rag/ckpt.pt', recursive=True)\n"
+         "print(found)\n"
+         "INIT = found[0]\n"
+         "lib = glob.glob('/kaggle/input/**/out/rag/passages.jsonl', recursive=True)\n"
+         "if lib: shutil.copy(lib[0], 'data/rag/passages.jsonl')   # the library, for the final test"),
+    md("## 2. GRPO training (~250 steps, about 45-60 min). Watch 'eval accuracy' go up"),
+    code("!python -u grpo.py --init {INIT} --data data/rag/grpo_prompts.jsonl --out out/grpo --steps 250 --max_minutes 150"),
+    md("## 3. Test the full assistant with the GRPO model"),
+    code("!python rag_chat.py out/grpo/ckpt.pt " + " ".join(f'"{q}"' for q in RAG_TESTS)),
+]
+(HERE / "kaggle_grpo.ipynb").write_text(json.dumps(
+    {"cells": grpo_cells, "metadata": ft_nb["metadata"], "nbformat": 4, "nbformat_minor": 5}, indent=1), encoding="utf-8")
+print("wrote kaggle_grpo.ipynb")

@@ -8,3 +8,6 @@ notes/
 app/boop.db
 app/secret.key
 app/static/uploads/
+
+# GRPO notebook has the training questions inside (data stays off GitHub)
+kaggle_grpo.ipynb
