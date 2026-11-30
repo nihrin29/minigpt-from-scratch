@@ -246,3 +246,28 @@ grpo_cells = [
 (HERE / "kaggle_grpo.ipynb").write_text(json.dumps(
     {"cells": grpo_cells, "metadata": ft_nb["metadata"], "nbformat": 4, "nbformat_minor": 5}, indent=1), encoding="utf-8")
 print("wrote kaggle_grpo.ipynb")
+
+# ---------- Embedding model: my GPT trained to find sentences by MEANING ----------
+embed_cells = [
+    md("# MiniGPT: my GPT as an embedding model (meaning-based search)\n"
+       "Contrastive learning: in each batch of 128 question → answer pairs, every question is pulled close to its "
+       "own answer and pushed away from the other 127. Then the whole search library is turned into numbers once.\n\n"
+       "**Settings:** GPU T4, Internet On. **Input:** Add Input → Your Work → the RAG v4 notebook, and the dataset "
+       "with `embed_pairs.jsonl` + `passages.jsonl`."),
+    code("!mkdir -p data/rag out/embed"),
+    *[writefile(f) for f in ["tokenizer.py", "model.py", "rag.py", "embed.py"]],
+    md("## 1. Find the starting model and the data in the Input"),
+    code("import glob\n"
+         "find = lambda name: glob.glob(f'/kaggle/input/**/{name}', recursive=True)\n"
+         "INIT = (find('out/rag/ckpt.pt') or find('*.pt'))[0]\n"
+         "PAIRS = find('embed_pairs.jsonl')[0]\n"
+         "LIB = find('passages.jsonl')[0]\n"
+         "print(INIT, PAIRS, LIB, sep='\\n')"),
+    md("## 2. Contrastive training (2 passes over ~69k pairs, about 10-15 min). Watch the '#1' accuracy go up"),
+    code("!python -u embed.py train --init {INIT} --pairs {PAIRS} --out out/embed --epochs 2"),
+    md("## 3. Turn the whole search library into numbers (~67k sentences, a few minutes)"),
+    code("!python -u embed.py library --model out/embed/ckpt.pt --passages {LIB}\n!ls -la out/embed"),
+]
+(HERE / "kaggle_embed.ipynb").write_text(json.dumps(
+    {"cells": embed_cells, "metadata": ft_nb["metadata"], "nbformat": 4, "nbformat_minor": 5}, indent=1), encoding="utf-8")
+print("wrote kaggle_embed.ipynb")
