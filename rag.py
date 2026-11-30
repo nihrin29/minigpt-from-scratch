@@ -10,6 +10,7 @@ but rarely across the whole library (IDF), so "chocolate" matters much more than
 
 import json
 import math
+import os
 import re
 import sys
 from collections import Counter, defaultdict
@@ -65,8 +66,8 @@ class Retriever:
             for w, v in vec.items():
                 self.index[w].append((i, v / norm))
 
-    def search(self, question, k=3, prefer_articles=True):
-        """Return the k best passages for the question (cosine similarity of TF-IDF vectors)."""
+    def word_scores(self, question):
+        """WORD match: TF-IDF cosine similarity between the question and each passage that shares a word with it."""
         q = Counter(words(question))
         qvec = {w: (1 + math.log(tf)) * self.idf[w] for w, tf in q.items() if w in self.idf}
         norm = math.sqrt(sum(v * v for v in qvec.values())) or 1.0
@@ -74,6 +75,18 @@ class Retriever:
         for w, qv in qvec.items():
             for i, pv in self.index[w]:
                 scores[i] += (qv / norm) * pv
+        # sentences that contain MORE of the question's words are better: score x (0.5 + 0.5 x share of words found)
+        qwords = set(qvec)
+        for i in scores:
+            have = qwords & set(words(self.passages[i].get("match", self.passages[i]["text"])))
+            scores[i] *= 0.5 + 0.5 * len(have) / max(1, len(qwords))
+        for i in scores:      # very short sentences get unfairly high cosine scores, so lower them a bit
+            if len(self.passages[i]["text"].split()) < 8:
+                scores[i] *= 0.75
+        return scores
+
+    def adjust(self, question, scores, prefer_articles=True):
+        """Rules on top of any score: trusted sources first, and the right animal."""
         if prefer_articles:   # trust checked sources more: fact sheet > WHO/FDA/EPA > Wikipedia > forum
             weights = {"fact sheet": 1.8, "WHO": 1.3, "FDA": 1.3, "EPA": 1.3, "Wikipedia": 1.0,
                        "Big Red Bark": 0.8, "Stack Exchange": 0.75}
@@ -87,14 +100,9 @@ class Retriever:
                 t = self.passages[i]["text"]
                 if (asks_cat and DOG.search(t) and not CAT.search(t)) or (asks_dog and CAT.search(t) and not DOG.search(t)):
                     scores[i] *= 0.5
-        # sentences that contain MORE of the question's words are better: score x (0.5 + 0.5 x share of words found)
-        qwords = set(qvec)
-        for i in scores:
-            have = qwords & set(words(self.passages[i].get("match", self.passages[i]["text"])))
-            scores[i] *= 0.5 + 0.5 * len(have) / max(1, len(qwords))
-        for i in scores:      # very short sentences get unfairly high cosine scores, so lower them a bit
-            if len(self.passages[i]["text"].split()) < 8:
-                scores[i] *= 0.75
+        return scores
+
+    def top(self, scores, k):
         best, seen = [], set()
         for i in sorted(scores, key=scores.get, reverse=True):   # skip exact duplicate sentences
             t = self.passages[i]["text"]
@@ -103,7 +111,11 @@ class Retriever:
                 best.append(i)
             if len(best) == k:
                 break
-        return [dict(self.passages[i], score=round(scores[i], 3)) for i in best]
+        return [dict(self.passages[i], score=round(float(scores[i]), 3)) for i in best]
+
+    def search(self, question, k=3, prefer_articles=True):
+        """Return the k best passages for the question (word match + source and animal rules)."""
+        return self.top(self.adjust(question, self.word_scores(question), prefer_articles), k)
 
 
 def split_sentences(text):
@@ -177,6 +189,58 @@ class SentenceRetriever(Retriever):
         tmp.write("\n".join(rows))
         tmp.close()
         super().__init__(tmp.name)
+
+
+class HybridRetriever(SentenceRetriever):
+    """
+    WORDS + MEANING search, like real search engines.
+      - word score:    TF-IDF (above), great for exact names like garlic, xylitol, permethrin
+      - meaning score: my GPT trained as an embedding model (embed.py), great when the owner uses other words
+                       ("fell from the 5th floor" ~ "injured in falls from balconies")
+    Combined score = word score + MEANING_WEIGHT x (meaning similarity above the "unrelated" level),
+    then the same rules as before (trusted sources first, right animal).
+    """
+    MEANING_WEIGHT = 1.0
+    UNRELATED = 0.3          # typical similarity of two unrelated sentences: below this, meaning adds nothing
+
+    def __init__(self, path="data/rag/passages.jsonl", model=None, device=None):
+        import torch
+        from embed import embed_texts, load_gpt
+        super().__init__(path)
+        model = model or EMBED_MODEL
+        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.embed_model, self.embed_tok, _ = load_gpt(model, self.device)
+        self.embed_texts = embed_texts
+        # the library's meaning-numbers were made once on Kaggle (embed.py library); match them by sentence text
+        lib = torch.load(os.path.join(os.path.dirname(model), "library.pt"), map_location="cpu")
+        row = {t: i for i, t in enumerate(lib["texts"])}
+        texts = [p["text"] for p in self.passages]
+        missing = [t for t in texts if t not in row]           # e.g. fact lines added after Kaggle: embed them now
+        extra = embed_texts(self.embed_model, self.embed_tok, missing, self.device) if missing else None
+        new = {t: i for i, t in enumerate(missing)}
+        self.vectors = torch.stack([lib["vectors"][row[t]].float() if t in row else extra[new[t]] for t in texts])
+
+    def meaning_scores(self, question):
+        q = self.embed_texts(self.embed_model, self.embed_tok, [question], self.device)[0]
+        return self.vectors @ q                                # cosine similarity with every library sentence
+
+    def search(self, question, k=3, prefer_articles=True):
+        word = self.word_scores(question)
+        meaning = self.meaning_scores(question)
+        candidates = set(word) | set(meaning.topk(100).indices.tolist())   # word matches + the 100 closest in meaning
+        scores = {i: word.get(i, 0.0) + self.MEANING_WEIGHT * max(0.0, float(meaning[i]) - self.UNRELATED)
+                  for i in candidates}
+        return self.top(self.adjust(question, scores, prefer_articles), k)
+
+
+EMBED_MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", "embed", "ckpt.pt")
+
+
+def make_retriever(path="data/rag/passages.jsonl", model=EMBED_MODEL):
+    """Words + meaning if the embedding model is there, otherwise words only (the app still works without it)."""
+    if os.path.exists(model) and os.path.exists(os.path.join(os.path.dirname(model), "library.pt")):
+        return HybridRetriever(path, model)
+    return SentenceRetriever(path)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ Ask MiniGPT a pet-care question with RAG (the core of the app).
     python rag_chat.py out/rag/ckpt.pt "Can my dog eat grapes?"
 
 Steps:
-  1. SEARCH: rag.SentenceRetriever finds the 3 best sentences in our checked sources
+  1. SEARCH: rag.make_retriever finds the 3 best sentences in our checked sources (words + meaning)
   2. READ:   the model gets "Context: [1] .. [2] .. [3] ..\nQuestion: ..\nAnswer:" (the same format it was trained on)
   3. ANSWER: greedy decoding (no randomness), so it copies the right sentence
   4. SAFETY NET: if the search found nothing relevant, or the answer is not from the sources,
@@ -16,7 +16,7 @@ import sys
 import torch
 
 from model import GPTLanguageModel
-from rag import SentenceRetriever, on_topic, words
+from rag import make_retriever, on_topic, words
 from tokenizer import Tok
 
 NOT_FOUND = "I couldn't find this in my sources. Please ask a vet."
@@ -30,7 +30,7 @@ class PetAssistant:
         self.tok = Tok(ckpt["meta"])
         self.model = GPTLanguageModel(**ckpt["config"]).to(self.device).eval()
         self.model.load_state_dict(ckpt["model"])
-        self.retriever = SentenceRetriever(passages)
+        self.retriever = make_retriever(passages)   # words + meaning if the embedding model is there
 
     def ask(self, question, k=3, search_query=None, skip=0):
         """search_query: what to search for (the app adds the pet type, e.g. "... cat"); default = the question.
