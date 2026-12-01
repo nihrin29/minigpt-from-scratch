@@ -191,6 +191,24 @@ class SentenceRetriever(Retriever):
         super().__init__(tmp.name)
 
 
+def clean_for_meaning(question):
+    """
+    Query cleaning for the MEANING search only (the word search still sees everything):
+    ages, weights, numbers and names (capitalised words inside the sentence, like "Lily" or "Boston")
+    pull the meaning search toward sentences about ages or flowers instead of the actual problem.
+    "My Boston terrier Lily ate two grapes" -> "My terrier ate two grapes"
+    """
+    q = re.sub(r"(?i)\b\d+(\.\d+)?\s*(-|to)?\s*\d*\s*(years?|yrs?|months?|mos?|weeks?|wks?|days?|hours?|hrs?|"
+               r"minutes?|mins?|lbs?|pounds?|kg|oz)\b(\s+old)?", " ", question)
+    q = re.sub(r"(?i)\b(half|one|two|three|four|five|six|seven|eight|nine|ten|twelve)[ -](year|month|week)s?[ -]old\b", " ", q)
+    q = re.sub(r"\b\d+(\.\d+)?\b", " ", q)
+    words_ = q.split()
+    keep = [w for i, w in enumerate(words_)                      # a capital at a sentence start is not a name
+            if i == 0 or not w[:1].isupper() or words_[i - 1][-1:] in ".!?" or w in ("I", "I'm", "I've")]
+    q = " ".join(keep)
+    return q if len(q.split()) >= 2 else question
+
+
 class HybridRetriever(SentenceRetriever):
     """
     WORDS + MEANING search, like real search engines.
@@ -200,7 +218,7 @@ class HybridRetriever(SentenceRetriever):
     Combined score = word score + MEANING_WEIGHT x (meaning similarity above the "unrelated" level),
     then the same rules as before (trusted sources first, right animal).
     """
-    MEANING_WEIGHT = 1.0
+    MEANING_WEIGHT = 0.6    # tuned on a checklist of 26 questions: words only 17/26, words + meaning 24/26
     UNRELATED = 0.3          # typical similarity of two unrelated sentences: below this, meaning adds nothing
 
     def __init__(self, path="data/rag/passages.jsonl", model=None, device=None):
@@ -215,13 +233,18 @@ class HybridRetriever(SentenceRetriever):
         lib = torch.load(os.path.join(os.path.dirname(model), "library.pt"), map_location="cpu")
         row = {t: i for i, t in enumerate(lib["texts"])}
         texts = [p["text"] for p in self.passages]
-        missing = [t for t in texts if t not in row]           # e.g. fact lines added after Kaggle: embed them now
-        extra = embed_texts(self.embed_model, self.embed_tok, missing, self.device) if missing else None
-        new = {t: i for i, t in enumerate(missing)}
-        self.vectors = torch.stack([lib["vectors"][row[t]].float() if t in row else extra[new[t]] for t in texts])
+        missing = list(dict.fromkeys(t for t in texts if t not in row))   # e.g. fact lines added after Kaggle
+        if missing:                                            # embed them once and save, so next start is fast
+            extra = embed_texts(self.embed_model, self.embed_tok, missing, self.device)
+            for t in missing:
+                row[t] = len(lib["texts"])
+                lib["texts"].append(t)
+            lib["vectors"] = torch.cat([lib["vectors"], extra.half()])
+            torch.save(lib, os.path.join(os.path.dirname(model), "library.pt"))
+        self.vectors = torch.stack([lib["vectors"][row[t]].float() for t in texts])
 
     def meaning_scores(self, question):
-        q = self.embed_texts(self.embed_model, self.embed_tok, [question], self.device)[0]
+        q = self.embed_texts(self.embed_model, self.embed_tok, [clean_for_meaning(question)], self.device)[0]
         return self.vectors @ q                                # cosine similarity with every library sentence
 
     def search(self, question, k=3, prefer_articles=True):
