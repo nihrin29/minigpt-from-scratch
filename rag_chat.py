@@ -11,12 +11,13 @@ Steps:
      we fall back to "not found" / the best sentence. The source is always shown.
 """
 
+import re
 import sys
 
 import torch
 
 from model import GPTLanguageModel
-from rag import make_retriever, on_topic, words
+from rag import ADVICE, DO_Q, EXPLAIN, make_retriever, on_topic, vet_only, words
 from tokenizer import Tok
 
 NOT_FOUND = "I couldn't find this in my sources. Please ask a vet."
@@ -35,6 +36,48 @@ class PetAssistant:
     def ask(self, question, k=3, search_query=None, skip=0):
         """search_query: what to search for (the app adds the pet type, e.g. "... cat"); default = the question.
         skip: leave out the best N search results (the app's "show another source" button)."""
+        r = self.pick(question, k, search_query, skip)
+        r["question"] = question
+        return self.complete(r)
+
+    def complete(self, r):
+        """
+        A fuller answer from the sources: an owner should understand WHY, not only hear "see a vet".
+          - if the chosen sentence doesn't explain anything (e.g. only "see a vet"), put an EXPLAINING
+            sentence from the other sources in front of it
+          - if it explains but gives no advice, add an ADVICE sentence after it
+        At most 2 sentences, both copied from the sources (nothing is made up), and both are cited.
+        """
+        main, found = r.get("used"), r.get("sources", [])
+        if main is None or len(found) < 2:
+            return r
+        if r["note"] == "model answer":       # my GPT chose the sentence: show that sentence in full
+            r["answer"] = main["text"]
+        # the extra sentence must be about the SAME thing (share a real topic word with the chosen one, not just
+        # "dog"/"cat"/"vet"), and come from a checked source (fact sheet, WHO/FDA/EPA, Wikipedia), not a forum
+        generic = set(words("dog dogs cat cats pet pets puppy kitten vet vets"))
+        topic = set(words(main["text"])) - generic
+        others = [f for f in found if f["text"] != main["text"] and f["score"] >= max(MIN_SCORE, 0.4 * main["score"])
+                  and topic & (set(words(f["text"])) - generic)
+                  and not any(forum in f["source"] for forum in ("Big Red Bark", "Stack Exchange"))]
+        extra, before = None, False
+        asks_do = bool(DO_Q.search(r.get("question", "")))
+        if asks_do and not re.search(r"(?i)\bvet\b", main["text"]):
+            # "What should I do?" but the chosen sentence never says when to get help -> add the vet/action sentence
+            extra = next((f for f in others if re.search(r"(?i)\bvet\b", f["text"])), None)
+        elif not EXPLAIN.search(main["text"]):
+            extra = next((f for f in others if EXPLAIN.search(f["text"]) and not vet_only(f["text"])), None)
+            before = True
+        elif not ADVICE.search(main["text"]):
+            extra = next((f for f in others if ADVICE.search(f["text"])), None)
+        if extra:
+            r["answer"] = f"{extra['text']} {r['answer']}" if before else f"{r['answer']} {extra['text']}"
+            r["also"] = extra
+            r["note"] += " + explanation" if before else " + advice"
+        return r
+
+    def pick(self, question, k=3, search_query=None, skip=0):
+        """Search, then my GPT picks the sentence that answers (with the safety net and safety rule)."""
         self.last = {}
         if not on_topic(question):           # not a pet question: don't search, don't guess
             return {"answer": NOT_FOUND, "sources": [], "used": None, "note": "not a pet question"}

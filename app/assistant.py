@@ -198,6 +198,8 @@ class Boop:
                               "score": round(s["score"], 3)} for s in r["sources"]]
         if r["used"] is not None:
             result["used"] = next((i for i, s in enumerate(r["sources"]) if s["text"] == r["used"]["text"]), None)
+        if r.get("also") is not None:          # second source used for the explanation or the advice
+            result["also"] = next((i for i, s in enumerate(r["sources"]) if s["text"] == r["also"]["text"]), None)
         not_found = r["answer"] == NOT_FOUND or r["answer"].startswith("I couldn't find")
         if self.bot and r["sources"]:
             check = ("not in my sources" if not_found else

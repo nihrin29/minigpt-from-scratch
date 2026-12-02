@@ -6,8 +6,11 @@ Short facts for topics the open sources cover only partly. Each fact was checked
 ## Toxic foods
 Chocolate is poisonous to dogs and cats. It contains theobromine and caffeine. Dark and baking chocolate are the most dangerous. Even small amounts can cause vomiting, a racing heart, tremors or seizures. If a pet eats chocolate, contact a vet right away.
 Grapes and raisins can cause sudden kidney failure in dogs, even in small amounts. Dogs should never eat grapes or raisins.
+If your dog ate grapes or raisins, call a vet right away, even if it seems fine, because kidney damage can start before any signs appear.
 Onions, garlic, leeks and chives damage red blood cells in dogs and cats. Cooked, raw and powdered forms are all harmful.
+If your pet ate onion or garlic, call a vet, especially if it ate a lot or seems weak or has pale gums, because the damage to red blood cells can show a few days later.
 Xylitol, a sweetener found in sugar-free gum, sweets and some peanut butters, causes a dangerous drop in blood sugar and liver failure in dogs.
+If your dog ate anything with xylitol, go to a vet immediately, because its blood sugar can drop dangerously within an hour.
 Cooked bones can splinter and pierce the mouth, throat or intestines. Do not give cooked chicken or fish bones to dogs or cats.
 Alcohol, coffee, tea and energy drinks are toxic to pets.
 Avocado contains persin, which is harmful to birds and some other animals; the pit can also block a dog's intestines.
@@ -17,6 +20,7 @@ Spicy and heavily salted human food can upset a pet's stomach. Too much salt can
 
 ## Toxic plants and flowers
 Lilies (true lilies and daylilies) are extremely dangerous to cats. Eating a leaf, a petal, pollen or even drinking the vase water can cause kidney failure. Keep lilies out of homes with cats.
+If your cat ate or licked any part of a lily, go to a vet immediately, even if it seems fine, because kidney damage starts within hours and early treatment can save its life.
 Sago palm is highly toxic to dogs and cats. All parts, especially the seeds, can cause liver failure.
 Oleander can cause heart problems in pets and people. All parts are poisonous.
 Azaleas and rhododendrons can cause vomiting, weakness and heart problems.
@@ -26,6 +30,7 @@ If you are not sure whether a plant is safe, keep it out of reach and ask a vet.
 
 ## Toxic household products
 Antifreeze (ethylene glycol) tastes sweet but is deadly to dogs and cats, even in tiny amounts. Clean up spills immediately.
+If your pet may have licked antifreeze, go to a vet immediately, because the treatment only works in the first few hours.
 Rat and mouse poison can cause internal bleeding or seizures in pets. Pets can also be poisoned by eating a poisoned rodent.
 Human medicines such as paracetamol and ibuprofen are dangerous to pets. Paracetamol can be fatal to cats. Never give human medicine without a vet's advice.
 Bleach, detergents and floor cleaners can burn a pet's mouth and stomach. Store them closed and out of reach, and let floors dry before pets walk on them.

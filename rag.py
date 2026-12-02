@@ -100,6 +100,20 @@ class Retriever:
                 t = self.passages[i]["text"]
                 if (asks_cat and DOG.search(t) and not CAT.search(t)) or (asks_dog and CAT.search(t) and not DOG.search(t)):
                     scores[i] *= 0.5
+        # Question type: similarity alone doesn't know WHAT KIND of answer is wanted.
+        #   "why / what causes / is it serious"  -> sentences that EXPLAIN causes or meaning go up,
+        #                                           bare "see a vet" sentences go down
+        #   "what should I do / how do I"        -> ADVICE sentences go up
+        asks_why, asks_do = bool(WHY_Q.search(question)), bool(DO_Q.search(question))
+        if asks_why or asks_do:
+            for i in scores:
+                t = self.passages[i]["text"]
+                if asks_why and EXPLAIN.search(t):
+                    scores[i] *= 1.3
+                elif asks_why and vet_only(t):
+                    scores[i] *= 0.8
+                if asks_do and ADVICE.search(t):
+                    scores[i] *= 1.3
         return scores
 
     def top(self, scores, k):
@@ -116,6 +130,25 @@ class Retriever:
     def search(self, question, k=3, prefer_articles=True):
         """Return the k best passages for the question (word match + source and animal rules)."""
         return self.top(self.adjust(question, self.word_scores(question), prefer_articles), k)
+
+
+# What kind of answer does the question want? (used by Retriever.adjust and rag_chat's answer building)
+WHY_Q = re.compile(r"(?i)\b(why|what causes?|what is causing|what could cause|reasons?|cause of|what does (it|this|that) mean|"
+                   r"is (it|this|that) (a sign|serious|normal|bad|dangerous|an emergency)|sign of|what is wrong)\b")
+DO_Q = re.compile(r"(?i)\b(what (should|can|do) i do|how (do|can|should) i|how to|what to do|treat|treatment|cure|remedy|"
+                  r"help (him|her|it|my)|get rid of|stop (him|her|it|my)|prevent)\b")
+# Sentences that explain a cause or what something means
+EXPLAIN = re.compile(r"(?i)\b(can be a sign|is a sign|signs? of|sign that|can mean|may mean|could mean|caused by|"
+                     r"can be caused|because|due to|happens when|result of|can lead to|leads? to|may have|could have|"
+                     r"might have|life-threatening|emergency|damages?|poisonous|toxic|dangerous)\b")
+# Sentences that give advice (something to do)
+ADVICE = re.compile(r"(?i)\b(see a vet|go to a vet|call a vet|contact a vet|take (it|him|her|your)|give|keep|feed|wash|"
+                    r"clean|brush|remove|avoid|never|do not|don't|make sure|check|offer|move|rinse|stop|wipe|let)\b")
+
+
+def vet_only(s):
+    """A short sentence that only says to see a vet, without explaining anything."""
+    return len(s.split()) < 22 and bool(re.search(r"(?i)\bvet\b", s)) and not EXPLAIN.search(s)
 
 
 def split_sentences(text):

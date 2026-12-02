@@ -352,7 +352,7 @@ def api_ask():
             con = db.get_db()
             msg_id = con.execute(
                 "INSERT INTO messages (chat_id, role, text, sources, mood, safety, note) VALUES (?, 'boop', ?, ?, ?, ?, ?)",
-                (chat_id, r["text"], json.dumps({"list": r["sources"], "used": r["used"], "emergency": r["emergency"],
+                (chat_id, r["text"], json.dumps({"list": r["sources"], "used": r["used"], "also": r.get("also"), "emergency": r["emergency"],
                                                  "followups": r["followups"], "question": question, "skip": skip,
                                                  "steps": r.get("steps", []), "seconds": r["seconds"]}),
                  r["mood"], json.dumps(r["safety"]) if r["safety"] else None, r["note"])).lastrowid
@@ -662,7 +662,7 @@ def message_json(m):
     keys = m.keys()
     extra = json.loads(m["sources"]) if m["sources"] else {}
     return {"id": m["id"], "role": m["role"], "text": m["text"], "mood": m["mood"], "note": m["note"],
-            "sources": extra.get("list", []), "used": extra.get("used"), "emergency": extra.get("emergency", False),
+            "sources": extra.get("list", []), "used": extra.get("used"), "also": extra.get("also"), "emergency": extra.get("emergency", False),
             "followups": extra.get("followups", []), "question": extra.get("question"), "skip": extra.get("skip", 0),
             "steps": extra.get("steps", []), "seconds": extra.get("seconds"),
             "safety": json.loads(m["safety"]) if m["safety"] else None,
