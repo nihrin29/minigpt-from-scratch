@@ -132,7 +132,13 @@ def useful(s):
     """Drop chat filler and questions from Q&A answers; keep sentences that state a fact or advice."""
     emoji = re.search("[🌀-🫿☀-➿]", s)   # chat headings with emoji
     list_header = re.search(r"(:|\d+\.)\s*$", s.rstrip()) or re.search(r"(?i)here.?s what|here is what|include:", s)
-    return not s.rstrip().endswith("?") and not FILLER.search(s) and not emoji and not list_header
+    # short intro sentences that only announce a list: "A dull coat can happen for several different reasons."
+    intro = len(s.split()) < 16 and INTRO.search(s)
+    return not s.rstrip().endswith("?") and not FILLER.search(s) and not emoji and not list_header and not intro
+
+
+INTRO = re.compile(r"(?i)\b(several|many|a few|various|a number of|multiple|lots of)\s+(different\s+|possible\s+|common\s+)?"
+                   r"(reasons|causes|factors|things|explanations|possibilities)\b")
 
 
 DOG = re.compile(r"(?i)\b(dogs?|pupp(y|ies)|canines?)\b")
@@ -176,8 +182,14 @@ class SentenceRetriever(Retriever):
     def __init__(self, path="data/rag/passages.jsonl", include_forum=True):
         import tempfile
         rows = []
-        for line in open(path, encoding="utf-8"):
-            p = json.loads(line)
+        # The fact sheet is read straight from knowledge/pet_facts.md (if it's there), so a new fact line only
+        # needs a restart, not a rebuild of the whole library.
+        facts_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "knowledge", "pet_facts.md")
+        lines = [json.loads(line) for line in open(path, encoding="utf-8")]
+        if os.path.exists(facts_file):
+            from build_knowledge import fact_sheet
+            lines = [p for p in lines if "fact sheet" not in p["source"]] + fact_sheet(facts_file)
+        for p in lines:
             is_qa = p["text"].startswith("Question:")
             if not include_forum and is_qa:
                 continue

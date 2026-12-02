@@ -183,6 +183,9 @@ Red, itchy skin or a rash can be caused by allergies, fleas, infection or contac
 Dry, flaky skin and dandruff can come from bathing too often, dry air, poor diet or mites. Brush regularly and see a vet if there is itching or hair loss.
 A dog that keeps licking or chewing its paws may have allergies, an injury or something stuck between its toes. Check the paws and see a vet if they are red or swollen.
 Shedding is normal, especially when the seasons change. Regular brushing helps. Heavy shedding with bald patches, itching or sore skin needs a vet.
+A dull or dry coat in a dog or cat can be a sign of a poor diet, worms, fleas, skin problems, thyroid problems or illness.
+If your dog's or cat's coat stays dull even with good food and brushing, see a vet.
+A complete pet food, regular brushing, deworming and flea control keep a dog's or cat's coat shiny and healthy.
 Dogs and cats can be allergic to fleas, food, pollen or dust. Allergies cause itching, licking, ear infections and skin problems. A vet can find the cause.
 New lumps or bumps on a pet should be checked by a vet, especially if they grow quickly, change, bleed or feel hard. Many lumps are harmless, but only a vet can tell.
 A painful swelling on a cat, often after a fight, may be an abscess from a bite. It may burst and smell bad. It needs a vet and usually antibiotics.
