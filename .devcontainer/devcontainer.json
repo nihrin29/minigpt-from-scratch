@@ -1,0 +1,12 @@
+{
+  // GitHub Codespaces: a cloud computer that sets up and starts Boop by itself.
+  // Created once: installs the libraries and downloads the models (codespace_setup.sh).
+  // Every start: starts the Boop server on port 5000 and makes its link public (codespace_run.sh).
+  "name": "Boop",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "hostRequirements": { "cpus": 2, "memory": "4gb" },
+  "forwardPorts": [5000],
+  "portsAttributes": { "5000": { "label": "Boop", "onAutoForward": "notify" } },
+  "postCreateCommand": "bash codespace_setup.sh",
+  "postStartCommand": "bash codespace_run.sh"
+}
