@@ -54,7 +54,8 @@ async function findVets(center) {
     const vets = data.elements.map((e) => {
       const pos = e.type === "node" ? [e.lat, e.lon] : [e.center.lat, e.center.lon];
       const t = e.tags || {};
-      return { pos, name: t.name || t["name:en"] || "Vet clinic", phone: t.phone || t["contact:phone"] || "", hours: t.opening_hours || "", dist: km(center, pos) };
+      return { pos, name: t.name || t["name:en"] || "Vet clinic", phone: t.phone || t["contact:phone"] || "",
+               hours: t.opening_hours || "", address: addressFromTags(t), dist: km(center, pos) };
     }).sort((a, b) => a.dist - b.dist);
     showVets(vets);
   } catch (err) {
@@ -91,6 +92,33 @@ async function overpass(query) {
   }
 }
 
+// ---------- short address under each clinic name ----------
+// 1. OpenStreetMap often stores the address with the clinic ("addr:street", "addr:city"...)
+function addressFromTags(t) {
+  if (t["addr:full"]) return t["addr:full"];
+  const street = [t["addr:housenumber"], t["addr:street"]].filter(Boolean).join(" ");
+  const area = t["addr:suburb"] || t["addr:neighbourhood"] || t["addr:district"] || "";
+  return [street, area, t["addr:city"]].filter(Boolean).join(", ");
+}
+// 2. If it doesn't (common in Bangladesh), ask OpenStreetMap's free address lookup (Nominatim) for the area.
+//    Their rules: at most 1 request per second, so the lookups wait for each other. Answers are remembered.
+let lookupQueue = Promise.resolve();
+function lookUpAddress(pos) {
+  const key = "addr:" + pos.map((x) => x.toFixed(4)).join(",");
+  try { const saved = localStorage.getItem(key); if (saved) return Promise.resolve(saved); } catch (e) { /* no storage */ }
+  lookupQueue = lookupQueue.then(() => new Promise((ok) => setTimeout(ok, 1100))).then(async () => {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&addressdetails=1&lat=${pos[0]}&lon=${pos[1]}`;
+    const res = await fetch(url, { headers: { "Accept-Language": "en" } });
+    if (!res.ok) throw new Error("lookup " + res.status);
+    const a = (await res.json()).address || {};
+    const text = [a.road, a.suburb || a.neighbourhood || a.quarter || a.city_district, a.city || a.town || a.village]
+      .filter(Boolean).join(", ");
+    try { localStorage.setItem(key, text); } catch (e) { /* no storage */ }
+    return text;
+  });
+  return lookupQueue;
+}
+
 function showVets(vets) {
   pins.clearLayers();
   document.getElementById("count").textContent = `${vets.length} vet${vets.length === 1 ? "" : "s"} within 20 km`;
@@ -104,9 +132,17 @@ function showVets(vets) {
     const row = document.createElement("div");
     row.className = "row";
     const info = document.createElement("div");
-    info.innerHTML = `<b></b><div class="small"></div>`;
+    info.innerHTML = `<b></b><div class="small vet-addr"></div><div class="small"></div>`;
     info.querySelector("b").textContent = v.name;
-    info.querySelector(".small").textContent = `${v.dist.toFixed(1)} km` + (v.hours ? ` · Hours: ${v.hours}` : "");
+    const addr = info.querySelector(".vet-addr");
+    if (v.address) {
+      addr.textContent = "📍 " + v.address;
+    } else {                                      // no address saved: look it up (shown when it arrives)
+      addr.textContent = "📍 Finding the address…";
+      lookUpAddress(v.pos).then((text) => { if (text) addr.textContent = "📍 " + text; else addr.remove(); })
+        .catch(() => addr.remove());
+    }
+    info.querySelectorAll(".small")[1].textContent = `${v.dist.toFixed(1)} km` + (v.hours ? ` · Hours: ${v.hours}` : "");
     row.append(info);
     if (v.phone) {
       const call = document.createElement("a");

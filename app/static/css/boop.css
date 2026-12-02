@@ -458,3 +458,6 @@ body.report { background: #fff; }
 .switch:checked { background: var(--orange); }
 .switch:checked::after { left: 21px; }
 .switch:focus { box-shadow: 0 0 0 3px #FBDCCB; }
+
+/* Find a vet: short address under the clinic name */
+.vet-addr { color: var(--text-2); margin: 1px 0; }
