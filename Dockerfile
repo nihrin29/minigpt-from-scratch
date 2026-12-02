@@ -12,6 +12,8 @@ RUN pip install --no-cache-dir torch==2.6.0 --index-url https://download.pytorch
 
 # 2. My code (the model files are downloaded when the server starts, see download_models.py)
 COPY --chown=user . .
+# Windows line endings would break the start script on Linux, so remove them
+RUN sed -i 's/\r$//' start.sh
 USER user
 
 # BOOP_HTTPS=1: the site runs over https (secure cookies). BOOP_PRELOAD=1: load the models at start,
