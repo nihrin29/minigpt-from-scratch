@@ -347,20 +347,45 @@ input.addEventListener("keydown", (e) => {
 // Starter questions are sent straight away
 document.querySelectorAll(".starter").forEach((b) => b.addEventListener("click", () => ask(b.textContent)));
 
-// ---------- 🎤 voice input (Chrome / Edge only: the browser turns speech into text) ----------
+// ---------- 🎤 voice input (the browser turns speech into text: works in Chrome, Edge and Safari) ----------
+// Every problem is shown in the input box, so the user knows why it didn't work instead of nothing happening.
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (Speech) {
-  const mic = document.getElementById("mic");
-  mic.classList.remove("hidden");
+const mic = document.getElementById("mic");
+const placeholder = input.placeholder;
+const tell = (msg) => {                       // show a short message in the input box for a few seconds
+  input.value = "";
+  input.placeholder = msg;
+  setTimeout(() => { input.placeholder = placeholder; }, 6000);
+};
+mic.classList.remove("hidden");
+if (!Speech) {
+  // e.g. Firefox: it has no speech recognition built in
+  mic.onclick = () => tell("Voice input isn't supported in this browser. Please use Chrome or Edge.");
+} else {
   const rec = new Speech();
   rec.lang = "en-US";
   rec.interimResults = true;
   rec.onresult = (e) => { input.value = Array.from(e.results).map((r) => r[0].transcript).join(""); };
-  rec.onend = () => mic.classList.remove("listening");
+  rec.onend = () => {
+    mic.classList.remove("listening");
+    if (input.placeholder.startsWith("Listening")) input.placeholder = placeholder;
+  };
+  rec.onerror = (e) => {
+    mic.classList.remove("listening");
+    const why = {
+      "not-allowed": "Microphone is blocked. Allow it in the address bar (🔒 → Microphone → Allow), then try again.",
+      "service-not-allowed": "Microphone is blocked. Allow it in the address bar (🔒 → Microphone → Allow), then try again.",
+      "no-speech": "I didn't hear anything. Tap 🎤 and speak a bit louder.",
+      "audio-capture": "No microphone found. Check that one is connected.",
+      "network": "Voice input needs the internet (the browser's speech service). Please check your connection.",
+    };
+    tell(why[e.error] || `Voice input stopped (${e.error}). Please type your question.`);
+  };
   mic.onclick = () => {
     if (mic.classList.contains("listening")) { rec.stop(); return; }
     mic.classList.add("listening");
-    rec.start();
+    input.placeholder = "Listening… speak now";
+    try { rec.start(); } catch (err) { mic.classList.remove("listening"); tell("Voice input couldn't start. Please try again."); }
   };
 }
 
