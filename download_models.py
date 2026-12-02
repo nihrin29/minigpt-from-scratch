@@ -17,6 +17,7 @@ FILES = [  # (path in the model repo, where the app expects it, needed?)
     ("embed/library.pt", "out/embed/library.pt", True),     # the library sentences as meaning-numbers
     ("passages.jsonl", "data/rag/passages.jsonl", True),    # the library itself (fact sheet, Wikipedia, ...)
     ("general/ckpt.pt", "out/general/ckpt.pt", False),      # base model, only for the Compare page
+    ("pets/ckpt.pt", "out/pets/ckpt.pt", False),            # pet fine-tune, only for the Compare page
 ]
 
 repo, token = os.environ["MODEL_REPO"], os.environ.get("HF_TOKEN")

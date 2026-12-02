@@ -19,6 +19,7 @@ MODEL_FILES = {  # local file -> path in the model repo
     "out/embed/library.pt": "embed/library.pt",
     "data/rag/passages.jsonl": "passages.jsonl",
     "out/general/ckpt.pt": "general/ckpt.pt",
+    "out/pets/ckpt.pt": "pets/ckpt.pt",
 }
 CODE = ["Dockerfile", "requirements.txt", "start.sh", "download_models.py", "model.py", "tokenizer.py", "rag.py",
         "rag_chat.py", "embed.py", "app/**"]
