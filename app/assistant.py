@@ -51,22 +51,8 @@ FOLLOW_UPS = {   # topic word -> follow-up questions (shown as chips under the a
 OFF_TOPIC = "I'm Boop, a pet care assistant, so I can only help with questions about pets. 🐾"
 
 # Word beginnings that show a question is about pets or their care ("vaccin" matches vaccine, vaccination...)
-PET_TOPIC = ("pet", "cat", "kitten", "kitty", "dog", "pupp", "pup", "rabbit", "bunn", "bird", "parrot", "hamster",
-             "guinea", "fish", "turtle", "tortoise", "horse", "cow", "goat", "animal", "vet", "paw", "fur", "tail",
-             "whisker", "litter", "leash", "collar", "harness", "kennel", "cage", "crate", "flea", "tick", "worm",
-             "deworm", "parasite", "vaccin", "rabies", "neuter", "spay", "steril", "groom", "brush", "nail", "claw",
-             "bark", "meow", "purr", "hiss", "growl", "scratch", "bite", "biting", "chew", "lick", "food", "feed",
-             "eat", "ate", "drink", "treat", "kibble", "toy", "play", "walk", "train", "house train", "potty",
-             "vomit", "throw", "diarr", "poop", "stool", "pee", "urin", "sick", "ill", "fever", "limp", "itch",
-             "skin", "ear", "eye", "teeth", "tooth", "gum", "weight", "fat", "thin", "sleep", "breath", "cough",
-             "sneez", "pregnan", "birth", "litter", "stray", "adopt", "breed", "groom", "bath", "shed", "hair",
-             "toxic", "poison", "safe", "medicine", "medic", "pill", "dose", "injur", "wound", "blood", "bleed",
-             "seizure", "hairball", "catnip", "hay", "carrot", "lily", "lilies", "plant", "flower")
-
-
-def on_topic(text):
-    words = re.findall(r"[a-z]+", text.lower())
-    return any(w.startswith(p) for w in words for p in PET_TOPIC)
+# The pet-word check lives in rag.py (one list for the app and the command line, including breed names)
+from rag import on_topic  # noqa: E402
 
 
 def has_any(text, words):

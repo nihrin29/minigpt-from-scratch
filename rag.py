@@ -149,7 +149,16 @@ PET_TOPIC = ("pet", "cat", "kitten", "kitty", "dog", "pupp", "pup", "rabbit", "b
              "pee", "urin", "sick", "fever", "limp", "itch", "skin", "ear", "eye", "teeth", "tooth", "gum", "weight",
              "breath", "cough", "sneez", "pregnan", "stray", "adopt", "breed", "bath", "shed", "hair", "toxic",
              "poison", "medicine", "pill", "dose", "injur", "wound", "blood", "bleed", "seizure", "hairball", "lily",
-             "lilies", "plant", "shampoo", "chocolate", "grape", "garlic", "onion", "milk")
+             "lilies", "plant", "shampoo", "chocolate", "grape", "garlic", "onion", "milk",
+             # from the app's list
+             "rabbit", "hamster", "play", "walk", "train", "fat", "thin", "sleep", "medic", "safe", "flower", "catnip",
+             # body words owners use
+             "belly", "tummy", "stomach", "hip", "leg", "hind", "nose", "mouth", "tongue", "nail", "tooth", "teeth",
+             # dog and cat breeds (owners often write the breed instead of "dog" or "cat")
+             "chihuahua", "lab", "retriever", "shepherd", "husky", "pug", "poodle", "terrier", "beagle", "bulldog",
+             "boxer", "rottweiler", "doberman", "dachshund", "doxie", "pomeranian", "shih", "tzu", "corgi", "collie",
+             "spaniel", "maltese", "yorkie", "pitbull", "heeler", "schnauzer", "mastiff", "greyhound", "cockalier",
+             "persian", "siamese", "maine", "coon", "bengal", "ragdoll", "tabby", "deshi")
 
 
 def on_topic(text):
