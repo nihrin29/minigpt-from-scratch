@@ -12,7 +12,10 @@ SQLite is built into Python, so there is nothing to install. Each table is like 
 """
 
 import os
+import shutil
 import sqlite3
+import threading
+import time
 
 from flask import g
 
@@ -94,6 +97,60 @@ def close_db(_error=None):
 
 def init_db():
     """Create the tables if they don't exist yet (safe to run every time the server starts)."""
+    restore_backup()
     con = sqlite3.connect(DB_PATH)
     con.executescript(SCHEMA)
     con.close()
+    start_backups()
+
+
+# ---------- Backup to Hugging Face (only on the server) ----------
+# A free Hugging Face Space has a temporary disk: every restart wipes boop.db (all accounts and chats).
+# So the server keeps a copy in a PRIVATE Hugging Face dataset (DB_BACKUP_REPO, e.g. "myname/boop-data"):
+#   - at start: download the last copy (restore_backup)
+#   - every 2 minutes: if the database changed, upload a fresh copy (start_backups)
+# On my laptop DB_BACKUP_REPO is not set, so none of this runs.
+BACKUP_REPO = os.environ.get("DB_BACKUP_REPO")
+BACKUP_EVERY = 120   # seconds
+
+
+def restore_backup():
+    if not BACKUP_REPO or os.path.exists(DB_PATH):
+        return
+    try:
+        from huggingface_hub import hf_hub_download
+        path = hf_hub_download(BACKUP_REPO, "boop.db", repo_type="dataset", token=os.environ.get("HF_TOKEN"))
+        shutil.copy(path, DB_PATH)
+        print("database restored from the backup", flush=True)
+    except Exception as err:            # first start: there is no backup yet
+        print("no database backup yet:", err, flush=True)
+
+
+def start_backups():
+    if not BACKUP_REPO:
+        return
+
+    def loop():
+        from huggingface_hub import HfApi
+        api = HfApi(token=os.environ.get("HF_TOKEN"))
+        api.create_repo(BACKUP_REPO, repo_type="dataset", private=True, exist_ok=True)
+        last = None
+        while True:
+            time.sleep(BACKUP_EVERY)
+            try:
+                changed = os.path.getmtime(DB_PATH)
+                if changed == last:
+                    continue
+                # copy with SQLite's own backup function, so the copy is never half-written
+                copy = DB_PATH + ".copy"
+                src, dst = sqlite3.connect(DB_PATH), sqlite3.connect(copy)
+                src.backup(dst)
+                src.close()
+                dst.close()
+                api.upload_file(path_or_fileobj=copy, path_in_repo="boop.db", repo_id=BACKUP_REPO,
+                                repo_type="dataset", commit_message="database backup")
+                last = changed
+            except Exception as err:     # never crash the app because of a backup problem
+                print("backup failed:", err, flush=True)
+
+    threading.Thread(target=loop, daemon=True).start()
