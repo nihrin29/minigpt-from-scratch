@@ -315,6 +315,11 @@ def api_ask():
         title = question if len(question) <= 40 else question[:38].rstrip() + "…"
         chat_id = con.execute("INSERT INTO chats (user_id, pet_id, title) VALUES (?, ?, ?)",
                               (session["user_id"], pet["id"] if pet else None, title)).lastrowid
+    # Conversation memory: the user's last questions in this chat (newest first). For "show another source" (skip)
+    # the newest one IS this question, so the one before it is the previous question.
+    earlier = [r["text"] for r in con.execute(
+        "SELECT text FROM messages WHERE chat_id = ? AND role = 'user' ORDER BY id DESC LIMIT 2", (chat_id,))]
+    previous = (earlier[1] if len(earlier) > 1 else None) if skip else (earlier[0] if earlier else None)
     if not skip:
         con.execute("INSERT INTO messages (chat_id, role, text) VALUES (?, 'user', ?)", (chat_id, question))
     con.commit()
@@ -326,7 +331,7 @@ def api_ask():
 
     def work():
         try:
-            updates.put(("result", boop.answer(question, pet, skip=skip,
+            updates.put(("result", boop.answer(question, pet, skip=skip, previous=previous,
                                                step=lambda label, detail: updates.put(("step", label, detail)))))
         except Exception as err:                       # never leave the browser waiting forever
             updates.put(("error", str(err)))

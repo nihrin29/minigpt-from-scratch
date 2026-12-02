@@ -54,6 +54,22 @@ OFF_TOPIC = "I'm Boop, a pet care assistant, so I can only help with questions a
 # The pet-word check lives in rag.py (one list for the app and the command line, including breed names)
 from rag import on_topic  # noqa: E402
 
+# Follow-up questions point back to the last one: "it", "that", "the reasons", "what should I do", "why"...
+FOLLOW = re.compile(r"(?i)\b(it|its|it's|that|this|they|them|those|these|he|she|him|her|"
+                    r"the (reasons?|causes?|symptoms?|signs?|treatments?|cure|dose|dosage|risks?)|"
+                    r"what (should|can|do) i do|how long|how much|how often|what else)\b|^\s*(why|how|and|so|really)\b")
+ANIMAL = re.compile(r"(?i)\b(dogs?|pupp(y|ies)|cats?|kittens?|kitty|rabbits?|birds?|pets?)\b")
+
+
+def is_followup(question, pet_name=None):
+    """True for short questions that point back ("Is it serious?", "What are the reasons?") and don't name an
+    animal themselves. "How much should I feed my kitten?" is a new question, not a follow-up."""
+    if len(question.split()) > 10 or ANIMAL.search(question):
+        return False
+    if pet_name and re.search(rf"\b{re.escape(pet_name)}\b", question, re.IGNORECASE):
+        return False
+    return bool(FOLLOW.search(question))      # "Which phone should I buy?" has no pointer -> stays off-topic
+
 
 def has_any(text, words):
     t = " " + re.sub(r"[^a-z' ]", " ", text.lower()) + " "
@@ -95,9 +111,10 @@ class Boop:
         return None
 
     # ---------- the main step ----------
-    def answer(self, question, pet=None, skip=0, step=None):
+    def answer(self, question, pet=None, skip=0, step=None, previous=None):
         """Returns everything the chat and the Developer page show for one question.
-        step(label, detail): called after each real step, so the chat can show "Boop is thinking" live."""
+        step(label, detail): called after each real step, so the chat can show "Boop is thinking" live.
+        previous: the user's last question in this chat (for follow-ups like "What are the reasons?")."""
         start = time.time()
         steps = []
 
@@ -110,12 +127,22 @@ class Boop:
         pet_name = pet["name"] if pet else None
         result = {"question": question, "safety": None, "emergency": False, "followups": [],
                   "sources": [], "used": None, "prompt": None, "prompt_tokens": None, "new_tokens": None,
-                  "model": "MiniGPT RAG v3" if self.model_ready() else "sources only (model file not found)"}
+                  "model": "MiniGPT RAG v4" if self.model_ready() else "sources only (model file not found)"}
 
         chat = None if skip else self.small_talk(question, pet_name)
         if chat:
             result.update(text=chat[0], mood=chat[1], note="small talk", seconds=0.0)
             return result
+
+        # 0. Conversation memory: a follow-up like "What are the reasons?" or "Is it serious?" makes no sense alone,
+        #    so it is joined with the previous question in this chat before searching and asking the model:
+        #    "My dog's coat seems dull, is that a sign of something? What are the reasons?"
+        #    Only ONE previous question (the one the user typed), cut to 30 words: my GPT only sees 256 tokens,
+        #    so a long chain of old questions would push the source sentences out of its window.
+        if previous and is_followup(question, pet_name):
+            previous = " ".join(previous.split()[:30])
+            question = f"{previous.strip().rstrip('?.! ')}? {question}"
+            report("Understood as a follow-up", f'joined with your last question: "{previous.strip()[:60]}"')
 
         # 1. Safety check: the verified list, independent of the model
         result["safety"] = safety.check(question, pet_kind)
