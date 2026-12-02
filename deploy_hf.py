@@ -51,7 +51,14 @@ def main(what, user):
         print("done:", f"https://huggingface.co/{repo}")
     else:
         repo = f"{user}/boop"
+        first_time = not api.repo_exists(repo, repo_type="space")
         api.create_repo(repo, repo_type="space", space_sdk="docker", exist_ok=True)
+        # settings the app reads on the server (not secret)
+        api.add_space_variable(repo, "MODEL_REPO", f"{user}/boop-models")
+        api.add_space_variable(repo, "DB_BACKUP_REPO", f"{user}/boop-data")
+        if first_time:   # a random key that signs the login cookie (only once, so updates don't log everyone out)
+            import secrets
+            api.add_space_secret(repo, "SECRET_KEY", secrets.token_hex(32))
         api.upload_file(path_or_fileobj=SPACE_README.encode(), path_in_repo="README.md", repo_id=repo, repo_type="space")
         api.upload_folder(folder_path=ROOT, repo_id=repo, repo_type="space", allow_patterns=CODE, ignore_patterns=NEVER)
         print("done:", f"https://huggingface.co/spaces/{repo}", "->", f"https://{user}-boop.hf.space")
