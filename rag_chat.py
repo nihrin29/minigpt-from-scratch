@@ -17,7 +17,7 @@ import sys
 import torch
 
 from model import GPTLanguageModel
-from rag import ADVICE, DO_Q, EXPLAIN, make_retriever, on_topic, vet_only, words
+from rag import ADVICE, CAT, DO_Q, DOG, EXPLAIN, make_retriever, on_topic, vet_only, words
 from tokenizer import Tok
 
 NOT_FOUND = "I couldn't find this in my sources. Please ask a vet."
@@ -60,6 +60,12 @@ class PetAssistant:
         others = [f for f in found if f["text"] != main["text"] and f["score"] >= max(MIN_SCORE, 0.4 * main["score"])
                   and len(topic & (set(words(f["text"])) - generic)) >= 2
                   and not any(forum in f["source"] for forum in ("Big Red Bark", "Stack Exchange"))]
+        # and about the right animal: a cat question must not get an extra sentence that is only about dogs
+        q = r.get("question", "")
+        asks_cat, asks_dog = bool(CAT.search(q)), bool(DOG.search(q))
+        if asks_cat != asks_dog:
+            wrong, right = (DOG, CAT) if asks_cat else (CAT, DOG)
+            others = [f for f in others if not (wrong.search(f["text"]) and not right.search(f["text"]))]
         extra, before = None, False
         asks_do = bool(DO_Q.search(r.get("question", "")))
         if asks_do and not re.search(r"(?i)\bvet\b", main["text"]):

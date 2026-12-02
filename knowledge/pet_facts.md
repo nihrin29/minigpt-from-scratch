@@ -6,6 +6,7 @@ Short facts for topics the open sources cover only partly. Each fact was checked
 ## Toxic foods
 Chocolate is poisonous to dogs and cats. It contains theobromine and caffeine. Dark and baking chocolate are the most dangerous. Even small amounts can cause vomiting, a racing heart, tremors or seizures. If a pet eats chocolate, contact a vet right away.
 Grapes and raisins can cause sudden kidney failure in dogs, even in small amounts. Dogs should never eat grapes or raisins.
+Grapes and raisins may also harm cats' kidneys. Cats should not eat grapes or raisins; if your cat eats some, call a vet.
 If your dog ate grapes or raisins, call a vet right away, even if it seems fine, because kidney damage can start before any signs appear.
 Onions, garlic, leeks and chives damage red blood cells in dogs and cats. Cooked, raw and powdered forms are all harmful.
 If your pet ate onion or garlic, call a vet, especially if it ate a lot or seems weak or has pale gums, because the damage to red blood cells can show a few days later.
