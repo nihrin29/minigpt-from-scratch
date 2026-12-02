@@ -664,6 +664,16 @@ def message_json(m):
             "feedback": m["feedback"] if "feedback" in keys else None}
 
 
+def warm_up():
+    """Build the search index and load the models in the background, so the first question doesn't wait."""
+    with boop.lock:
+        boop.load()
+
+
+if os.environ.get("BOOP_PRELOAD") == "1":            # on the server (gunicorn starts the app without __main__)
+    threading.Thread(target=warm_up, daemon=True).start()
+
+
 if __name__ == "__main__":
     # Warm up: build the search index and load the model in the background,
     # so the first question doesn't have to wait. (WERKZEUG_RUN_MAIN = the real server, not the file watcher.)
