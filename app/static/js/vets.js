@@ -9,9 +9,12 @@
 const DHAKA = [23.8103, 90.4125];
 const RADIUS = 20000;                         // metres (20 km)
 const map = L.map("map").setView(DHAKA, 13);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+// Map pictures ("tiles") from CARTO, made from OpenStreetMap data. OpenStreetMap's own volunteer tile server
+// blocked the deployed site ("Access blocked, 403"), so we use CARTO's free basemap for light, non-commercial use.
+L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
   maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  subdomains: "abcd",
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
 }).addTo(map);
 
 const pin = L.divIcon({ className: "vet-pin", html: "<span>🐾</span>", iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] });
