@@ -53,12 +53,12 @@ class PetAssistant:
             return r
         if r["note"] == "model answer":       # my GPT chose the sentence: show that sentence in full
             r["answer"] = main["text"]
-        # the extra sentence must be about the SAME thing (share a real topic word with the chosen one, not just
+        # the extra sentence must be about the SAME thing (share at least two real topic words with the chosen one, not just
         # "dog"/"cat"/"vet"), and come from a checked source (fact sheet, WHO/FDA/EPA, Wikipedia), not a forum
         generic = set(words("dog dogs cat cats pet pets puppy kitten vet vets"))
         topic = set(words(main["text"])) - generic
         others = [f for f in found if f["text"] != main["text"] and f["score"] >= max(MIN_SCORE, 0.4 * main["score"])
-                  and topic & (set(words(f["text"])) - generic)
+                  and len(topic & (set(words(f["text"])) - generic)) >= 2
                   and not any(forum in f["source"] for forum in ("Big Red Bark", "Stack Exchange"))]
         extra, before = None, False
         asks_do = bool(DO_Q.search(r.get("question", "")))

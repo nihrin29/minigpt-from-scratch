@@ -191,6 +191,9 @@ PET_TOPIC = ("pet", "cat", "kitten", "kitty", "dog", "pupp", "pup", "rabbit", "b
              "lilies", "plant", "shampoo", "chocolate", "grape", "garlic", "onion", "milk",
              # from the app's list
              "rabbit", "hamster", "play", "walk", "train", "fat", "thin", "sleep", "medic", "safe", "flower", "catnip",
+             # food, health and care words
+             "diet", "nutri", "health", "vitamin", "supplement", "meal", "snack", "protein", "calcium", "care",
+             "groom", "vaccin", "allerg", "symptom", "disease", "infect", "virus", "parasite",
              # body words owners use
              "belly", "tummy", "stomach", "hip", "leg", "hind", "nose", "mouth", "tongue", "nail", "tooth", "teeth",
              # dog and cat breeds (owners often write the breed instead of "dog" or "cat")

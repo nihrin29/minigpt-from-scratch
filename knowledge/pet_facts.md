@@ -45,6 +45,7 @@ If a pet reacts badly to a flea product, wash it off with mild soap and plenty o
 
 ## Nutrition
 Feed a complete and balanced pet food made for the animal's species and life stage (puppy, kitten, adult or senior).
+A healthy diet for a dog or cat is a complete and balanced pet food made for its age (puppy or kitten, adult, senior), fresh water every day, and only a few treats. Ask a vet before switching to a home-cooked or raw diet.
 Cats are obligate carnivores and need nutrients from meat, such as taurine.
 Cats should not eat dog food as their main food, because dog food lacks taurine and other nutrients cats need. A small bite now and then is not harmful.
 Kittens usually need small meals three to four times a day. Adult cats and dogs are usually fed once or twice a day.

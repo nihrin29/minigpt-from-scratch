@@ -52,7 +52,11 @@ OFF_TOPIC = "I'm Boop, a pet care assistant, so I can only help with questions a
 
 # Word beginnings that show a question is about pets or their care ("vaccin" matches vaccine, vaccination...)
 # The pet-word check lives in rag.py (one list for the app and the command line, including breed names)
-from rag import on_topic  # noqa: E402
+from rag import on_topic, words  # noqa: E402
+
+# words that only point back to something said before (they are not a topic of their own)
+POINTERS = set(words("it its that this they them those these he she him her reason reasons cause causes "
+                     "symptom symptoms sign signs treatment treatments risk risks else really why how long much often"))
 
 # Follow-up questions point back to the last one: "it", "that", "the reasons", "what should I do", "why"...
 FOLLOW = re.compile(r"(?i)\b(it|its|it's|that|this|they|them|those|these|he|she|him|her|"
@@ -67,6 +71,12 @@ def is_followup(question, pet_name=None):
     if len(question.split()) > 10 or ANIMAL.search(question):
         return False
     if pet_name and re.search(rf"\b{re.escape(pet_name)}\b", question, re.IGNORECASE):
+        return False
+    # A question with its OWN topic (2+ real words like "healthy diet", "eat rice") is a new question, even if it
+    # says "him" or "her": "Suggest a healthy diet for him" must not be mixed with the last question.
+    # "Is it serious?" (1 word: serious) or "What should I do?" (0 words) really need the last question.
+    own_words = [w for w in words(question) if w not in POINTERS]
+    if len(own_words) >= 2:
         return False
     return bool(FOLLOW.search(question))      # "Which phone should I buy?" has no pointer -> stays off-topic
 
