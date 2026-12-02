@@ -434,6 +434,7 @@ body.report { background: #fff; }
 .cmp.best { border: 1.5px solid var(--orange); }
 .cmp b { font-weight: 900; } .cmp b.o { color: var(--orange-dark); }
 .cmp-answer { flex: 1; margin-top: 4px; }
+.cmp-time { font-size: 12px; font-weight: 700; color: var(--text-2); }
 .marks { display: flex; gap: 6px; margin-top: 8px; }
 .mk { border: 1px solid var(--line-strong); background: #fff; font: inherit; font-size: 12px; font-weight: 800; border-radius: 12px; padding: 2px 9px; cursor: pointer; color: var(--text-2); }
 .cmp.ok .mk.ok { background: var(--grey-bg); color: var(--grey); border-color: var(--grey); }

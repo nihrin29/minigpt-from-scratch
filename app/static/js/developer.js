@@ -3,6 +3,27 @@
 const $ = (id) => document.getElementById(id);
 const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
 
+// ---------- live timer + word-by-word typing (like the chat) ----------
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function liveTimer(el, label) {             // shows "label 3.4 s", counting up until stop() is called
+  const start = performance.now();
+  const tick = () => { el.textContent = `${label} ${((performance.now() - start) / 1000).toFixed(1)} s`; };
+  tick();
+  const id = setInterval(tick, 100);
+  return () => { clearInterval(id); return (performance.now() - start) / 1000; };
+}
+function typeOut(el, text) {                 // writes the text word by word, like Boop's chat answers
+  el.textContent = "";
+  if (reduceMotion) { el.textContent = text; return; }
+  const words = text.split(" ");
+  let i = 0;
+  const id = setInterval(() => {
+    el.textContent += (i ? " " : "") + words[i];
+    i += 1;
+    if (i >= words.length) clearInterval(id);
+  }, 45);
+}
+
 // ---------- tabs ----------
 document.querySelectorAll(".dev-tabs button").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll(".dev-tabs button").forEach((x) => x.classList.toggle("on", x === b));
@@ -13,8 +34,10 @@ document.querySelectorAll(".dev-tabs button").forEach((b) => b.addEventListener(
 $("inspect-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = e.target.querySelector("button");
-  btn.disabled = true; btn.textContent = "Running…";
+  btn.disabled = true;
+  const stop = liveTimer(btn, "Running…");
   const r = await post("/api/inspect", { question: $("inspect-q").value });
+  const total = stop();
   btn.disabled = false; btn.textContent = "Run";
   if (r.error) return alert(r.error);
   $("inspect-out").classList.remove("hidden");
@@ -46,9 +69,9 @@ $("inspect-form").addEventListener("submit", async (e) => {
   $("i-bar").style.width = Math.min(100, (used / 256) * 100) + "%";
 
   // 5. answer + numbers
-  $("i-answer").textContent = r.text;
+  typeOut($("i-answer"), r.text);
   $("i-note").textContent = "How it was made: " + r.note;
-  $("i-time").textContent = r.seconds + " s";
+  $("i-time").textContent = `${r.seconds} s model · ${total.toFixed(1)} s in total (incl. loading)`;
   $("i-speed").textContent = r.tok_per_s ? r.tok_per_s + " tok/s" : "—";
   $("i-model").textContent = r.model;
 });
@@ -61,13 +84,25 @@ $("compare-form").addEventListener("submit", async (e) => {
   const btn = e.target.querySelector("button");
   btn.disabled = true;
   const boxes = document.querySelectorAll(".cmp");
-  boxes.forEach((b) => { b.querySelector(".cmp-answer").textContent = "Waiting…"; b.classList.remove("ok", "bad"); });
+  const timeEl = (box) => {                        // the time line under each answer (made once)
+    let t = box.querySelector(".cmp-time");
+    if (!t) { t = document.createElement("div"); t.className = "cmp-time"; box.querySelector(".cmp-answer").after(t); }
+    return t;
+  };
+  boxes.forEach((b) => {
+    b.querySelector(".cmp-answer").textContent = "Waiting…";
+    timeEl(b).textContent = "";
+    b.classList.remove("ok", "bad");
+  });
   for (const box of boxes) {                       // one at a time: each model is loaded, asked, unloaded
-    box.querySelector(".cmp-answer").textContent = "Loading the model and thinking…";
-    const r = await post("/api/compare/" + box.dataset.model, { question: q });
     const a = box.querySelector(".cmp-answer");
-    a.textContent = r.answer || r.note;
+    const stop = liveTimer(a, "Loading the model and thinking…");
+    const r = await post("/api/compare/" + box.dataset.model, { question: q });
+    const total = stop();
     a.classList.toggle("small", !r.answer);
+    typeOut(a, r.answer || r.note);
+    timeEl(box).textContent = r.seconds !== undefined
+      ? `⏱ ${total.toFixed(1)} s in total (model ${r.seconds} s)` : `⏱ ${total.toFixed(1)} s`;
   }
   btn.disabled = false;
 });
