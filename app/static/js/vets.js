@@ -9,13 +9,26 @@
 const DHAKA = [23.8103, 90.4125];
 const RADIUS = 20000;                         // metres (20 km)
 const map = L.map("map").setView(DHAKA, 13);
-// Map pictures ("tiles") from CARTO, made from OpenStreetMap data. OpenStreetMap's own volunteer tile server
-// blocked the deployed site ("Access blocked, 403"), so we use CARTO's free basemap for light, non-commercial use.
-L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+// Map pictures ("tiles"). OpenStreetMap's own volunteer server blocked the deployed site ("Access blocked, 403")
+// and CARTO now needs an API key, so the map uses OpenStreetMap France (same OpenStreetMap data, free for light
+// use). If its pictures fail to load, Boop switches to Esri's free street map by itself.
+const osmFrance = L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", {
   maxZoom: 19,
-  subdomains: "abcd",
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  subdomains: "abc",
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles by '
+    + '<a href="https://www.hotosm.org/">Humanitarian OSM Team</a>, hosted by <a href="https://openstreetmap.fr/">OSM France</a>',
 }).addTo(map);
+let tileErrors = 0;
+osmFrance.on("tileerror", () => {
+  tileErrors += 1;
+  if (tileErrors === 3) {                       // several pictures failed -> switch to the backup map
+    map.removeLayer(osmFrance);
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 19,
+      attribution: "Tiles &copy; Esri, sources: Esri, HERE, Garmin, OpenStreetMap contributors and others",
+    }).addTo(map);
+  }
+});
 
 const pin = L.divIcon({ className: "vet-pin", html: "<span>🐾</span>", iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] });
 const pins = L.layerGroup().addTo(map);
