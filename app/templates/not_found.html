@@ -7,8 +7,8 @@
   <header class="top">{{ logo(30) }}</header>
   <div class="auth-card">
     {{ boop("confused", 80, "float") }}
-    <h2>Oops, this page ran away!</h2>
-    <div class="small center">Boop sniffed everywhere but couldn't find it.</div>
+    <h2>{{ heading or "Oops, this page ran away!" }}</h2>
+    <div class="small center">{{ message or "Boop sniffed everywhere but couldn't find it." }}</div>
     <a class="btn btn-block" href="{{ url_for('welcome') }}">Take me home</a>
   </div>
 </div>

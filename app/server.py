@@ -35,7 +35,10 @@ app = Flask(__name__)
 
 
 def secret_key():
-    """The key that signs the login cookie. Made once and kept in a file (not on GitHub)."""
+    """The key that signs the login cookie. On the server it comes from the SECRET_KEY setting (a Space secret);
+    on my laptop it is made once and kept in a file. Neither is ever on GitHub."""
+    if os.environ.get("SECRET_KEY"):
+        return os.environ["SECRET_KEY"]
     path = os.path.join(HERE, "secret.key")
     if not os.path.exists(path):
         with open(path, "w") as f:
@@ -44,8 +47,44 @@ def secret_key():
 
 
 app.secret_key = secret_key()
+ON_SERVER = os.environ.get("BOOP_HTTPS") == "1"     # set on Hugging Face (the site runs over https)
+app.config.update(
+    MAX_CONTENT_LENGTH=5 * 1024 * 1024,              # uploads (pet photos) at most 5 MB, so nobody can fill the disk
+    SESSION_COOKIE_HTTPONLY=True,                    # JavaScript can't read the login cookie
+    # On Hugging Face the app is shown inside a frame on huggingface.co, so the cookie must be allowed there
+    # ("None" + only over https). Locally "Lax" is safer. The CSRF token below protects in both cases.
+    SESSION_COOKIE_SAMESITE="None" if ON_SERVER else "Lax",
+    SESSION_COOKIE_SECURE=ON_SERVER,
+)
 app.teardown_appcontext(db.close_db)
 db.init_db()
+
+
+def csrf_token():
+    """A random secret per browser session. Pages put it in every form and fetch() call (static/js/csrf.js)."""
+    if "csrf" not in session:
+        session["csrf"] = secrets.token_hex(16)
+    return session["csrf"]
+
+
+app.jinja_env.globals["csrf_token"] = csrf_token
+
+
+@app.before_request
+def check_csrf():
+    """CSRF protection: a POST without the right token came from somewhere else (another website), so refuse it."""
+    if request.method == "POST":
+        sent = request.headers.get("X-CSRFToken") or request.form.get("csrf_token", "")
+        if not sent or not secrets.compare_digest(sent, session.get("csrf", "")):
+            return render_template("not_found.html", heading="This page expired",
+                                   message="Please go back, refresh the page and try again."), 400
+
+
+@app.errorhandler(413)
+def too_big(error):
+    """Upload bigger than MAX_CONTENT_LENGTH."""
+    return render_template("not_found.html", heading="That file is too big",
+                           message="Please choose a photo under 5 MB."), 413
 
 
 def login_required(view):
