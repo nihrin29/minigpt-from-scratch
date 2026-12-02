@@ -263,3 +263,44 @@ Common houseplants such as Monstera, pothos (money plant), philodendron and dief
 If you found a puppy or kitten that is only a few weeks old with no mother, keep it warm, feed it puppy or kitten milk replacer and contact a vet or rescue group quickly.
 Kittens with runny, crusty or stuck-shut eyes often have cat flu or conjunctivitis. Gently wipe the eyes with warm water and take the kitten to a vet.
 A cat that coughs and wheezes, often crouched with its neck stretched out, may have asthma or a lung infection. See a vet. Open-mouth breathing is an emergency.
+
+## Human medicines and supplements
+Never give your dog or cat human medicine (paracetamol, ibuprofen, aspirin, cold and flu tablets, antidepressants) unless a vet tells you to. Pets break down medicines differently, so even one human tablet can poison them.
+Paracetamol (acetaminophen) destroys a cat's red blood cells and liver; one tablet can kill a cat. If your cat swallowed any, go to a vet immediately.
+Ibuprofen and other painkillers like it can cause stomach bleeding and kidney failure in dogs and cats. If your pet ate any, call a vet right away.
+Human vitamins and supplements can be dangerous too, especially iron, vitamin D and gummies that contain xylitol. Keep them out of reach.
+Keep all medicines in closed cupboards, pick up dropped pills straight away, and never leave pill boxes where a pet can chew them.
+
+## Pet-proofing your home
+To cat-proof your home, put away strings, rubber bands, hair ties and sewing thread, because cats love to swallow them and they can block the intestines.
+Keep windows and balconies closed or covered with a net, because cats can fall and be badly hurt, even from low floors.
+Keep toxic plants like lilies, pothos (money plant) and aloe out of the house, and store cleaning products, medicines and insect poison in closed cupboards.
+Cover or tie up electric cables and phone chargers, because puppies and kittens chew them and can get burns or electric shocks.
+To puppy-proof your home, pick up shoes, socks, toys, plastic bags and small objects, keep the rubbish bin closed, and keep food off low tables.
+Check the washing machine, dryer and cupboards before closing them, because kittens like to hide inside small spaces.
+
+## Safe and unsafe human foods
+Plain cooked chicken, plain cooked fish without bones, plain rice, cooked eggs and plain pumpkin are usually safe in small amounts for dogs and cats.
+Do not give pets chocolate, grapes, raisins, onions, garlic, xylitol, alcohol, coffee, cooked bones or very salty and spicy food.
+Human food should be only a small treat. Most of a pet's food should be a complete pet food made for its species and age.
+
+## Exercise, play and enrichment
+Most dogs need exercise every day: daily walks and play. Young and active dogs may need an hour or more of exercise each day; a bored dog often barks, chews or digs.
+Cats need daily play, such as chasing a wand toy, to stay fit and calm. Short play sessions before meals copy their natural hunting.
+Puzzle feeders, chew toys, scratching posts and safe places to climb or hide keep pets busy and less stressed.
+
+## Litter box basics
+You need one litter box per cat plus one extra (two cats need three boxes), in a quiet place away from food and water. Scoop the litter boxes every day.
+Most cats prefer unscented litter and an open box that is big enough to turn around in.
+
+## Safety, travel and loud noises
+Put an ID tag with your phone number on your pet's collar, and ask your vet about a microchip, so a lost pet can be returned.
+When travelling by car, keep your pet in a secure carrier or with a pet seat belt, and never let it ride with its head out of the window.
+Many pets are frightened by fireworks and thunder. Keep them indoors, close the curtains, play calm music and give them a quiet hiding place.
+Never leave a dog alone for very long. Most adult dogs should not be left alone for more than a few hours without a toilet break.
+Teach children to be gentle, never pull a pet's tail or ears, and leave a pet alone while it eats or sleeps. Always watch young children with pets.
+
+## Vet visits and check-ups
+Take a new puppy or kitten to a vet within the first week for a check-up, vaccines and deworming advice.
+Take your adult dog or cat to the vet for a check-up once a year, and senior pets twice a year, even if they seem healthy.
+Brush your dog's or cat's teeth with a pet toothpaste (never human toothpaste) a few times a week to prevent gum disease.
