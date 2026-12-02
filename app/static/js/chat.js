@@ -119,18 +119,19 @@ function addBoop(m, animate) {
   row.append(after);
   thread.append(row);
 
-  // [1] marker: which source the answer came from
-  const marker = () => {
-    if (m.used === null || m.used === undefined || !m.sources.length) return null;
-    const b = el("button", "mark", `[${m.used + 1}]`);
-    b.title = "Show this source";
-    b.onclick = () => openSources(m, m.used);
-    return b;
+  // [1] [2] markers: which source(s) the answer came from (an explanation + advice can use two)
+  const markers = () => {
+    if (m.used === null || m.used === undefined || !m.sources.length) return [];
+    return [m.used, m.also].filter((i) => i !== null && i !== undefined).map((i) => {
+      const b = el("button", "mark", `[${i + 1}]`);
+      b.title = "Show this source";
+      b.onclick = () => openSources(m, i);
+      return b;
+    });
   };
 
   const finish = () => {
-    const mk = marker();
-    if (mk) text.append(" ", mk);
+    markers().forEach((mk) => text.append(" ", mk));
     buildAfter(after, m);
     if (animate && B.readAloud) speak(m.text);
     if (animate && m.mood === "winky") hearts(row);
@@ -201,13 +202,23 @@ function openSources(m, highlight) {
     const top = el("div", "src-top");
     top.append(el("b", "", `[${i + 1}] ${s.title}`));
     const meta = el("div", "src-meta");
-    meta.append(el("span", "tag", s.source), el("span", "", `match ${Math.round(s.score * 100)}%`));
+    // relevance on a smooth 0-99% scale: the raw search score can be above 1 (words + meaning + trusted-source bonus)
+    const relevance = Math.min(99, Math.round(100 * (1 - Math.exp(-s.score))));
+    meta.append(el("span", "tag", s.source), el("span", "", `relevance ${relevance}%`));
+    // short preview (2 lines); a click shows the full sentence and opens the original source in a new tab
     card.append(top, meta, el("div", "src-text", s.text));
+    card.append(el("div", "src-hint", s.url ? "Tap to read in full and open the source ↗" : "Tap to read in full (our own fact sheet)"));
     if (s.url) {
-      const a = el("a", "", "Open source ↗");
+      const a = el("a", "src-link", "Open source ↗");
       a.href = s.url; a.target = "_blank"; a.rel = "noopener";
       card.append(a);
     }
+    card.onclick = (e) => {
+      if (e.target.tagName === "A") return;          // the link itself opens the source on its own
+      const opening = !card.classList.contains("open");
+      card.classList.toggle("open");
+      if (opening && s.url) window.open(s.url, "_blank", "noopener");
+    };
     sourcesList.append(card);
   });
   panel.classList.add("open");
